@@ -18,12 +18,15 @@ import { Media } from './collections/Media'
 import { News } from './collections/News'
 import { Newsletters } from './collections/Newsletters'
 import { Questions } from './collections/Questions'
+import { ReadinessMembers } from './collections/ReadinessMembers'
+import { ReadinessSubmissions } from './collections/ReadinessSubmissions'
 import { Recordings } from './collections/Recordings'
 import { Scholars } from './collections/Scholars'
 import { Subscribers } from './collections/Subscribers'
 import { Topics } from './collections/Topics'
 import { Users } from './collections/Users'
 import { LIST_DESCRIPTIONS } from './components/admin/listMeta'
+import { ReadinessSettings } from './globals/ReadinessSettings'
 import { SiteSettings } from './globals/SiteSettings'
 import { emailConfigured, resendAdapter } from './lib/email'
 
@@ -141,10 +144,12 @@ export default buildConfig({
     Events,
     HijriMonths,
     Subscribers,
+    ReadinessMembers,
+    ReadinessSubmissions,
     Media,
     Users,
   ].map(withListUI),
-  globals: [SiteSettings],
+  globals: [SiteSettings, ReadinessSettings],
   localization: {
     locales: [
       { label: 'English', code: 'en' },

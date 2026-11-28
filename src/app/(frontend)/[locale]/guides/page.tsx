@@ -29,6 +29,14 @@ export default async function GuidesPage({ params }: Props) {
       <h1>{d.guides.title}</h1>
       <p className="muted">{d.guides.intro}</p>
       <div className="stack" style={{ marginTop: '1.5rem' }}>
+        <Link className="card issue-card rd-feature" href={`/${locale}/guides/readiness`}>
+          <span className="label">{d.guides.readinessLabel} · 10</span>
+          <h3>{d.guides.readinessTitle}</h3>
+          <p className="muted" style={{ margin: 0 }}>
+            {d.guides.readinessBody}
+          </p>
+          <span className="rd-feature-cta">{d.guides.readinessCta}</span>
+        </Link>
         {guides.docs.map((g) => (
           <Link key={g.id} className="card issue-card" href={`/${locale}/guides/${g.slug}`}>
             <span className="label">

@@ -80,6 +80,8 @@ export interface Config {
     events: Event;
     'hijri-months': HijriMonth;
     subscribers: Subscriber;
+    'readiness-members': ReadinessMember;
+    'readiness-submissions': ReadinessSubmission;
     media: Media;
     users: User;
     'payload-kv': PayloadKv;
@@ -102,6 +104,8 @@ export interface Config {
     events: EventsSelect<false> | EventsSelect<true>;
     'hijri-months': HijriMonthsSelect<false> | HijriMonthsSelect<true>;
     subscribers: SubscribersSelect<false> | SubscribersSelect<true>;
+    'readiness-members': ReadinessMembersSelect<false> | ReadinessMembersSelect<true>;
+    'readiness-submissions': ReadinessSubmissionsSelect<false> | ReadinessSubmissionsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -115,9 +119,11 @@ export interface Config {
   fallbackLocale: ('false' | 'none' | 'null') | false | null | ('en' | 'ar') | ('en' | 'ar')[];
   globals: {
     'site-settings': SiteSetting;
+    'readiness-settings': ReadinessSetting;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
+    'readiness-settings': ReadinessSettingsSelect<false> | ReadinessSettingsSelect<true>;
   };
   locale: 'en' | 'ar';
   widgets: {
@@ -236,7 +242,7 @@ export interface Scholar {
   createdAt: string;
 }
 /**
- * Staff accounts and their roles: admin, reviewer, or teacher.
+ * Staff accounts and their roles: admin, reviewer, teacher, facilitator, or co-facilitator.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
@@ -244,7 +250,7 @@ export interface Scholar {
 export interface User {
   id: number;
   name: string;
-  roles: ('admin' | 'reviewer' | 'teacher')[];
+  roles: ('admin' | 'reviewer' | 'teacher' | 'facilitator' | 'cofacilitator')[];
   updatedAt: string;
   createdAt: string;
   /**
@@ -290,7 +296,7 @@ export interface Question {
   createdAt: string;
 }
 /**
- * Scheduled issues are published on the site automatically. Email sending switches on with your own domain.
+ * Scheduled issues go up on the site by themselves. Once an issue is published it is emailed to confirmed subscribers within 15 minutes, and "Emailed at" records that it went.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "newsletters".
@@ -554,6 +560,138 @@ export interface Subscriber {
   createdAt: string;
 }
 /**
+ * Decide a pass only when "Summary" says the person meets every requirement. Setting "Not yet" with a retake date lets them redo modules from that date.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "readiness-members".
+ */
+export interface ReadinessMember {
+  id: number;
+  displayName: string;
+  fullName?: string | null;
+  email: string;
+  gender?: ('female' | 'male') | null;
+  dateOfBirth?: string | null;
+  country?: string | null;
+  city?: string | null;
+  /**
+   * Only the facilitator can set "Passed" or "Not yet". "Passed" needs every requirement in the summary.
+   */
+  status: 'started' | 'in-progress' | 'awaiting-review' | 'awaiting-decision' | 'passed' | 'not-yet';
+  /**
+   * With "Not yet": the date from which modules can be redone.
+   */
+  retakeAfter?: string | null;
+  decidedBy?: (number | null) | User;
+  decidedAt?: string | null;
+  /**
+   * Worked out automatically from the scored modules.
+   */
+  summary?: string | null;
+  /**
+   * Answers that need a facilitator to look, such as possible harm.
+   */
+  flags?: string | null;
+  /**
+   * A personal note shown to the person in their readiness report.
+   */
+  facilitatorNote?: string | null;
+  consents?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  bankVersion?: string | null;
+  passwordHash?: string | null;
+  sessionVersion?: number | null;
+  failedLogins?: number | null;
+  lockedUntil?: string | null;
+  resetTokenHash?: string | null;
+  resetExpires?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Score each reflective answer from 0 to 4: 0 missing or off-topic, 1 generic, 2 relevant but vague, 3 specific with an example, 4 specific, self-aware and with a plan. Length earns nothing.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "readiness-submissions".
+ */
+export interface ReadinessSubmission {
+  id: number;
+  title?: string | null;
+  member: number | ReadinessMember;
+  module: 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R6' | 'R7' | 'R8' | 'R9' | 'R10';
+  gender?: ('female' | 'male') | null;
+  /**
+   * Becomes "Reviewed" when every answer below has a score.
+   */
+  status: 'draft' | 'submitted' | 'reviewed';
+  attempt?: number | null;
+  submittedAt?: string | null;
+  acknowledgedAt?: string | null;
+  reviewedBy?: (number | null) | User;
+  reviewedAt?: string | null;
+  flags?: string | null;
+  /**
+   * Each reflective or scenario answer in this module.
+   */
+  reviews?:
+    | {
+        itemId?: string | null;
+        question?: string | null;
+        answer?: string | null;
+        score?: ('0' | '1' | '2' | '3' | '4') | null;
+        /**
+         * Optional. Shown to the person with their corrections.
+         */
+        note?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Feedback on the whole module, shown to the person with their corrections.
+   */
+  feedback?: string | null;
+  /**
+   * Everything the person answered in this module, as submitted.
+   */
+  answersText?: string | null;
+  answers?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  reanswers?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  history?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -628,6 +766,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'subscribers';
         value: number | Subscriber;
+      } | null)
+    | ({
+        relationTo: 'readiness-members';
+        value: number | ReadinessMember;
+      } | null)
+    | ({
+        relationTo: 'readiness-submissions';
+        value: number | ReadinessSubmission;
       } | null)
     | ({
         relationTo: 'media';
@@ -892,6 +1038,70 @@ export interface SubscribersSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "readiness-members_select".
+ */
+export interface ReadinessMembersSelect<T extends boolean = true> {
+  displayName?: T;
+  fullName?: T;
+  email?: T;
+  gender?: T;
+  dateOfBirth?: T;
+  country?: T;
+  city?: T;
+  status?: T;
+  retakeAfter?: T;
+  decidedBy?: T;
+  decidedAt?: T;
+  summary?: T;
+  flags?: T;
+  facilitatorNote?: T;
+  consents?: T;
+  bankVersion?: T;
+  passwordHash?: T;
+  sessionVersion?: T;
+  failedLogins?: T;
+  lockedUntil?: T;
+  resetTokenHash?: T;
+  resetExpires?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "readiness-submissions_select".
+ */
+export interface ReadinessSubmissionsSelect<T extends boolean = true> {
+  title?: T;
+  member?: T;
+  module?: T;
+  gender?: T;
+  status?: T;
+  attempt?: T;
+  submittedAt?: T;
+  acknowledgedAt?: T;
+  reviewedBy?: T;
+  reviewedAt?: T;
+  flags?: T;
+  reviews?:
+    | T
+    | {
+        itemId?: T;
+        question?: T;
+        answer?: T;
+        score?: T;
+        note?: T;
+        id?: T;
+      };
+  feedback?: T;
+  answersText?: T;
+  answers?: T;
+  reanswers?: T;
+  history?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media_select".
  */
 export interface MediaSelect<T extends boolean = true> {
@@ -1018,6 +1228,61 @@ export interface SiteSetting {
   createdAt?: string | null;
 }
 /**
+ * The programme only opens when "Open to the public" is ticked and the current question bank is signed off. Every change to the questions needs a new sign-off.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "readiness-settings".
+ */
+export interface ReadinessSetting {
+  id: number;
+  currentBankVersion?: string | null;
+  signOff?: boolean | null;
+  signedOffVersion?: string | null;
+  signedOffBy?: (number | null) | User;
+  signedOffAt?: string | null;
+  /**
+   * Has no effect until the current question bank is signed off.
+   */
+  open?: boolean | null;
+  /**
+   * Until chosen, either view and "scholars differ" are all marked correct.
+   */
+  viewR610?: ('face-hands' | 'usual') | null;
+  /**
+   * Until chosen, either view and "scholars differ" are all marked correct.
+   */
+  viewR712?: ('binding' | 'void') | null;
+  viewR1002?: ('required' | 'hanafi') | null;
+  /**
+   * Shown on the consent screen: whose methodology the programme follows where scholars differ.
+   */
+  methodology?: string | null;
+  passOverall?: number | null;
+  passDimension?: number | null;
+  passKnowledge?: number | null;
+  retakeDays?: number | null;
+  /**
+   * How much each area counts toward the overall score. They need not add up to 100.
+   */
+  weights?: {
+    AQ?: number | null;
+    FQ?: number | null;
+    WS?: number | null;
+    SK?: number | null;
+    CC?: number | null;
+    RE?: number | null;
+    FA?: number | null;
+    PF?: number | null;
+    PR?: number | null;
+  };
+  /**
+   * Change this when the terms or privacy notice change: everyone is asked to consent again.
+   */
+  termsVersion?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings_select".
  */
@@ -1027,6 +1292,43 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   disclaimer?: T;
   about?: T;
   privacy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "readiness-settings_select".
+ */
+export interface ReadinessSettingsSelect<T extends boolean = true> {
+  currentBankVersion?: T;
+  signOff?: T;
+  signedOffVersion?: T;
+  signedOffBy?: T;
+  signedOffAt?: T;
+  open?: T;
+  viewR610?: T;
+  viewR712?: T;
+  viewR1002?: T;
+  methodology?: T;
+  passOverall?: T;
+  passDimension?: T;
+  passKnowledge?: T;
+  retakeDays?: T;
+  weights?:
+    | T
+    | {
+        AQ?: T;
+        FQ?: T;
+        WS?: T;
+        SK?: T;
+        CC?: T;
+        RE?: T;
+        FA?: T;
+        PF?: T;
+        PR?: T;
+      };
+  termsVersion?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

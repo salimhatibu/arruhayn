@@ -76,6 +76,7 @@ export interface Config {
     guides: Guide;
     glossary: Glossary;
     classes: Class;
+    'class-joins': ClassJoin;
     recordings: Recording;
     events: Event;
     'hijri-months': HijriMonth;
@@ -100,6 +101,7 @@ export interface Config {
     guides: GuidesSelect<false> | GuidesSelect<true>;
     glossary: GlossarySelect<false> | GlossarySelect<true>;
     classes: ClassesSelect<false> | ClassesSelect<true>;
+    'class-joins': ClassJoinsSelect<false> | ClassJoinsSelect<true>;
     recordings: RecordingsSelect<false> | RecordingsSelect<true>;
     events: EventsSelect<false> | EventsSelect<true>;
     'hijri-months': HijriMonthsSelect<false> | HijriMonthsSelect<true>;
@@ -288,10 +290,64 @@ export interface Question {
    * Optional. Only used to tell the person their question was answered.
    */
   email?: string | null;
+  /**
+   * The live class it was asked in, if any.
+   */
+  class?: (number | null) | Class;
+  /**
+   * The name they joined the class with.
+   */
+  askedBy?: string | null;
+  visitor?: string | null;
   status: 'new' | 'drafting' | 'answered' | 'declined';
   createDraft?: boolean | null;
   linkedFatwa?: (number | null) | Fatwa;
   answeredAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * To teach a class, open it and choose "Open the live room".
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "classes".
+ */
+export interface Class {
+  id: number;
+  title: string;
+  description?: string | null;
+  /**
+   * The name shown on the site, such as a guest scholar. They need no account. Left empty, the teacher's name is used.
+   */
+  speaker?: string | null;
+  /**
+   * The staff member who hosts the live room.
+   */
+  teacher: number | User;
+  startsAt: string;
+  durationMinutes?: number | null;
+  status: 'scheduled' | 'live' | 'ended' | 'cancelled';
+  /**
+   * Shows listeners a Record button that saves the class to their own device. The teacher can also change this when starting the class, or during it.
+   */
+  allowRecording?: boolean | null;
+  meetingId?: string | null;
+  /**
+   * When the teacher started the class.
+   */
+  startedAt?: string | null;
+  /**
+   * When it was ended.
+   */
+  endedAt?: string | null;
+  /**
+   * How long it ran, from start to end.
+   */
+  liveMinutes?: number | null;
+  /**
+   * Everyone who joined from the site, each counted once however often they reconnected. The teacher is not counted.
+   */
+  attendance?: number | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -457,20 +513,13 @@ export interface Glossary {
   createdAt: string;
 }
 /**
- * To teach a class, open it and choose "Open the live room".
- *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "classes".
+ * via the `definition` "class-joins".
  */
-export interface Class {
+export interface ClassJoin {
   id: number;
-  title: string;
-  description?: string | null;
-  teacher: number | User;
-  startsAt: string;
-  durationMinutes?: number | null;
-  status: 'scheduled' | 'live' | 'ended' | 'cancelled';
-  meetingId?: string | null;
+  class: number | Class;
+  visitor: string;
   updatedAt: string;
   createdAt: string;
 }
@@ -484,6 +533,13 @@ export interface Recording {
   id: number;
   title: string;
   description?: string | null;
+  /**
+   * The name shown in the library. Anyone can be named here; they need no account. Left empty, the uploader's name is used.
+   */
+  speaker?: string | null;
+  /**
+   * The staff member who can edit this recording.
+   */
   teacher: number | User;
   class?: (number | null) | Class;
   topics?: (number | Topic)[] | null;
@@ -496,7 +552,6 @@ export interface Recording {
   sizeBytes?: number | null;
   durationSeconds?: number | null;
   status: 'draft' | 'published';
-  inFeed?: boolean | null;
   publishedAt?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -752,6 +807,10 @@ export interface PayloadLockedDocument {
         value: number | Class;
       } | null)
     | ({
+        relationTo: 'class-joins';
+        value: number | ClassJoin;
+      } | null)
+    | ({
         relationTo: 'recordings';
         value: number | Recording;
       } | null)
@@ -886,6 +945,9 @@ export interface QuestionsSelect<T extends boolean = true> {
   question?: T;
   language?: T;
   email?: T;
+  class?: T;
+  askedBy?: T;
+  visitor?: T;
   status?: T;
   createDraft?: T;
   linkedFatwa?: T;
@@ -964,11 +1026,27 @@ export interface GlossarySelect<T extends boolean = true> {
 export interface ClassesSelect<T extends boolean = true> {
   title?: T;
   description?: T;
+  speaker?: T;
   teacher?: T;
   startsAt?: T;
   durationMinutes?: T;
   status?: T;
+  allowRecording?: T;
   meetingId?: T;
+  startedAt?: T;
+  endedAt?: T;
+  liveMinutes?: T;
+  attendance?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "class-joins_select".
+ */
+export interface ClassJoinsSelect<T extends boolean = true> {
+  class?: T;
+  visitor?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -979,6 +1057,7 @@ export interface ClassesSelect<T extends boolean = true> {
 export interface RecordingsSelect<T extends boolean = true> {
   title?: T;
   description?: T;
+  speaker?: T;
   teacher?: T;
   class?: T;
   topics?: T;
@@ -988,7 +1067,6 @@ export interface RecordingsSelect<T extends boolean = true> {
   sizeBytes?: T;
   durationSeconds?: T;
   status?: T;
-  inFeed?: T;
   publishedAt?: T;
   updatedAt?: T;
   createdAt?: T;

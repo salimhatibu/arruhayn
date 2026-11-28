@@ -34,6 +34,13 @@ The dashboard steps (live classes, recording uploads, your own domain, email) ar
 - **Saved:** save any fatwa, newsletter, guide, or recording; everything saved is listed newest
   first. Create named lists, then add saved items to them, and share a list as a link. All of
   this stays in the visitor's browser.
+- **Marriage readiness** (`/guides/readiness`): a private programme in ten modules with separate
+  questions for women and men. Members make their own account (not a staff account), accept the
+  terms first, and answer one module at a time; each module opens only after the one before is
+  submitted and its corrections are read. Knowledge questions are corrected straight away with
+  their source and one second attempt; reflections are scored by a facilitator. A report shows
+  scores by area, the core questions, and a reading plan. Members can download or delete their
+  data at any time. English only for now; see [Readiness programme](docs/READINESS.md).
 - **Share** buttons everywhere: the phone's share sheet, or copy link, WhatsApp, Telegram, X,
   Facebook, and email.
 
@@ -42,7 +49,9 @@ The dashboard steps (live classes, recording uploads, your own domain, email) ar
 - Email and password sign-in; an account locks for 15 minutes after five wrong attempts.
   Cloudflare Access can be added later as an extra layer.
 - Roles: **admin** (everything, including staff), **reviewer** (fatwas, questions, publishing),
-  and **teacher** (their own classes and recordings).
+  and **teacher** (their own classes and recordings). For the readiness programme,
+  **facilitator** (signs off the questions and makes every pass decision) and **co-facilitator**
+  (reviews women's answers only).
 - Dashboard with today's numbers; every list has status tabs with counts, Export CSV, bulk select,
   edit and delete, status pills, and 10/25/50/100/200 rows per page.
 - Questions become draft fatwas with one tick; publishing marks the question answered.

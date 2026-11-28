@@ -1,6 +1,8 @@
 import type { Access, ClientUser, PayloadRequest } from 'payload'
 
-export const ROLES = ['admin', 'reviewer', 'teacher'] as const
+// facilitator: runs the readiness programme and is the only role that signs off its content and
+// passes. cofacilitator: reviews women's readiness answers (switched on when one is appointed).
+export const ROLES = ['admin', 'reviewer', 'teacher', 'facilitator', 'cofacilitator'] as const
 export type Role = (typeof ROLES)[number]
 
 type MaybeUser = { id?: number | string; roles?: Role[] | null } | ClientUser | null | undefined

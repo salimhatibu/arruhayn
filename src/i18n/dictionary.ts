@@ -170,6 +170,12 @@ const en = {
   guides: {
     title: 'Guides',
     intro: 'Practical guides for before and after the nikah.',
+    readinessLabel: 'Programme',
+    readinessTitle: 'Are you ready for marriage?',
+    readinessBody:
+      'A private readiness programme in ten modules: what you know, what you want, and what you can offer. Every answer is corrected with its evidence, and a facilitator reviews your reflections.',
+    readinessCta: 'Start the readiness programme',
+    readinessEnglishOnly: '',
     article: 'Article',
     checklist: 'Checklist',
     path: 'Reading path',
@@ -538,6 +544,12 @@ const ar: Dictionary = {
   guides: {
     title: 'الأدلة',
     intro: 'أدلة عملية لما قبل النكاح وما بعده.',
+    readinessLabel: 'برنامج',
+    readinessTitle: 'هل أنت مستعد للزواج؟',
+    readinessBody:
+      'برنامج خاص للاستعداد للزواج في عشر وحدات: ما تعرفه، وما تريده، وما تقدّمه. تُصحَّح كل إجابة بدليلها، ويراجع الميسّر إجاباتك التأملية.',
+    readinessCta: 'ابدأ برنامج الاستعداد',
+    readinessEnglishOnly: 'البرنامج متاح حاليًا باللغة الإنجليزية فقط.',
     article: 'مقال',
     checklist: 'قائمة',
     path: 'مسار قراءة',

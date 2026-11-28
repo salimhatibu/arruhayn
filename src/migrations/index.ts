@@ -7,6 +7,7 @@ import * as migration_20261126_145643_add_confirm_sent_at from './20261126_14564
 import * as migration_20261127_181356_live_class_details from './20261127_181356_live_class_details';
 import * as migration_20261127_191613_recording_choice_drop_feed from './20261127_191613_recording_choice_drop_feed';
 import * as migration_20261127_193943_live_questions from './20261127_193943_live_questions';
+import * as migration_20261128_213606_readiness from './20261128_213606_readiness';
 
 export const migrations = [
   {
@@ -53,5 +54,10 @@ export const migrations = [
     up: migration_20261127_193943_live_questions.up,
     down: migration_20261127_193943_live_questions.down,
     name: '20261127_193943_live_questions'
+  },
+  {
+    up: migration_20261128_213606_readiness.up,
+    down: migration_20261128_213606_readiness.down,
+    name: '20261128_213606_readiness'
   },
 ];

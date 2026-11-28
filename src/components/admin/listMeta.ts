@@ -16,6 +16,8 @@ export const LIST_ICONS: Record<string, string> = {
   subscribers: 'M16 19a4 4 0 0 0-8 0m4-7a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm6 1a3 3 0 0 0 3-3m-3 9h3',
   media: 'M4 5h16v14H4V5Zm0 11 5-5 4 4 3-3 4 4M15 9h.01',
   users: 'M9 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-6 7a6 6 0 0 1 12 0m2-9a3 3 0 1 0 0-6m2 15a6 6 0 0 0-3-5',
+  'readiness-members': 'M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10Z',
+  'readiness-submissions': 'M6 4h9l3 3v13H6V4Zm3 8 2 2 4-4',
 }
 
 export const LIST_DESCRIPTIONS: Record<string, string> = {
@@ -33,5 +35,9 @@ export const LIST_DESCRIPTIONS: Record<string, string> = {
   'hijri-months': 'Month starts confirmed by moon sighting. These override the Umm al-Qura calendar.',
   subscribers: 'People signed up for the newsletter.',
   media: 'Images and files used on the site.',
-  users: 'Staff accounts and their roles: admin, reviewer, or teacher.',
+  users: 'Staff accounts and their roles: admin, reviewer, teacher, facilitator, or co-facilitator.',
+  'readiness-members':
+    'People taking the marriage readiness programme. Private: only facilitators see them. Decide passes here once every module is reviewed.',
+  'readiness-submissions':
+    'Submitted readiness modules. Open one to score its reflective answers (0 to 4) and write feedback.',
 }

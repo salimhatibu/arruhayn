@@ -117,8 +117,6 @@ export default buildConfig({
   serverURL: process.env.SITE_MODE === 'admin' ? process.env.ADMIN_URL : process.env.PUBLIC_URL,
   admin: {
     user: Users.slug,
-    // Payload's own avatar, not Gravatar: no staff email hash goes to an outside service.
-    avatar: 'default',
     theme: 'light',
     // Browser extensions change attributes on <html> before React loads; don't warn about that.
     suppressHydrationWarning: true,

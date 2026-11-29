@@ -6,7 +6,8 @@ import { PeopleForm } from '@/components/matchmaking/PeopleForm'
 import { SectionForm } from '@/components/matchmaking/SectionForm'
 import { ReadinessShell } from '@/components/readiness/Shell'
 import type { Locale } from '@/i18n/dictionary'
-import { sectionById } from '@/matchmaking/bank'
+import { sectionById, sectionItems } from '@/matchmaking/bank'
+import { clientItem } from '@/readiness/bank'
 import { matchmakingContext } from '@/matchmaking/page-data'
 import { cleanPeople } from '@/matchmaking/people'
 import type { Answers } from '@/readiness/rules'
@@ -71,7 +72,7 @@ export default async function ProfileSection({ params }: Props) {
   return (
     <ReadinessShell locale={locale}>
       {header(s.title, s.basis ?? '')}
-      <SectionForm sectionId={s.id} gender={gender} saved={(profile.answers ?? {}) as Answers} home={base} locked={locked} />
+      <SectionForm sectionId={s.id} items={sectionItems(s, gender).map(clientItem)} saved={(profile.answers ?? {}) as Answers} home={base} locked={locked} />
     </ReadinessShell>
   )
 }

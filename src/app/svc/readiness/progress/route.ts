@@ -50,6 +50,7 @@ export async function POST(request: Request) {
     const dobText = text(body?.dateOfBirth, 10)
     const dob = /^\d{4}-\d{2}-\d{2}$/.test(dobText) ? new Date(`${dobText}T00:00:00Z`) : null
     if (!dob || Number.isNaN(dob.getTime())) return errorJson('Enter your date of birth.', 400)
+    if (dob > new Date() || ageOn(dob, new Date()) > 100) return errorJson('Enter your real date of birth.', 400)
     if (ageOn(dob, new Date()) < 18) {
       return errorJson('The readiness programme is for people aged 18 and over.', 403)
     }
@@ -71,8 +72,9 @@ export async function POST(request: Request) {
       context: { systemUpdate: true },
       data: {
         gender: (member.gender as Gender | null) ?? gender,
-        dateOfBirth: dob.toISOString(),
-        fullName,
+        // Name and date of birth are fixed once given: matchmaking checks them against an ID.
+        dateOfBirth: member.dateOfBirth ?? dob.toISOString(),
+        fullName: member.fullName || fullName,
         country,
         city,
         consents: [...previous, record],

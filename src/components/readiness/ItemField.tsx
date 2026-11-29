@@ -1,7 +1,7 @@
 'use client'
 
-import { TIER_WORDS, type ResolvedItem } from '@/readiness/bank'
-import { countWords, IMPORTANCE, type Answer } from '@/readiness/rules'
+import type { Answer } from '@/readiness/rules'
+import { countWords, IMPORTANCE, TIER_WORDS, type ClientItem } from '@/readiness/shared'
 
 export function WordCount({ text, need }: { text: string | undefined; need: number }) {
   const have = countWords(text)
@@ -13,7 +13,7 @@ export function WordCount({ text, need }: { text: string | undefined; need: numb
 }
 
 type Props = {
-  item: ResolvedItem
+  item: ClientItem
   answer: Answer | undefined
   problem?: string
   update: (id: string, patch: Partial<Answer>) => void

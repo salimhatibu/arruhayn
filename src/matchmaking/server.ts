@@ -249,11 +249,19 @@ export async function decide(payload: Payload, suggestion: MatchSuggestion, side
   await payload.update({
     collection: 'match-suggestions',
     id: suggestion.id,
-    data: { [field]: decision, status },
+    data: { [field]: decision, ...(status === 'released' ? {} : { status }) },
     overrideAccess: true,
     context: { systemUpdate: true },
   })
-  if (!both) return { matched: false as const }
+  // Read it back: if both answered at the same moment, each saw the other as still waiting.
+  const fresh = (await payload.findByID({ collection: 'match-suggestions', id: suggestion.id, depth: 0, overrideAccess: true })) as MatchSuggestion
+  const mutualNow = fresh.womanDecision === 'interested' && fresh.manDecision === 'interested'
+  if (!both && !mutualNow) return { matched: false as const }
+  const already = await payload.find({ collection: 'matches', where: { suggestion: { equals: suggestion.id } }, limit: 1, depth: 0, overrideAccess: true })
+  if (already.docs.length) return { matched: true as const, match: already.docs[0] as Match }
+  if (fresh.status !== 'both-interested') {
+    await payload.update({ collection: 'match-suggestions', id: suggestion.id, data: { status: 'both-interested' }, overrideAccess: true, context: { systemUpdate: true } })
+  }
 
   const womanId = idOf(suggestion.woman)!
   const manId = idOf(suggestion.man)!

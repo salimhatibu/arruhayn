@@ -4,18 +4,18 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 
 import type { Locale } from '@/i18n/dictionary'
-import { itemsFor, moduleById, type Gender } from '@/readiness/bank'
-import { checkAnswers, type Answer, type Answers, type Problems } from '@/readiness/rules'
+import type { Answer, Answers, Problems } from '@/readiness/rules'
+import type { ClientItem } from '@/readiness/shared'
 
 import { ItemField } from './ItemField'
 import { BASE, post } from './post'
 
-type Props = { locale: Locale; moduleId: string; gender: Gender; saved: Answers }
+// The questions arrive from the server without the answer key, and the server checks the answers.
+type Props = { locale: Locale; moduleId: string; items: ClientItem[]; askedParents?: boolean; saved: Answers }
 
-export function ModuleForm({ locale, moduleId, gender, saved }: Props) {
+export function ModuleForm({ locale, moduleId, items, askedParents, saved }: Props) {
   const router = useRouter()
-  const mod = moduleById(moduleId)!
-  const items = itemsFor(mod, gender)
+  const mod = { askedParents }
   const [answers, setAnswers] = useState<Answers>(saved)
   const [problems, setProblems] = useState<Problems>({})
   const [honest, setHonest] = useState(false)
@@ -56,20 +56,21 @@ export function ModuleForm({ locale, moduleId, gender, saved }: Props) {
 
   async function submit() {
     setError('')
-    const found = checkAnswers(mod, gender, answers)
-    if (!honest) found._honest = 'Confirm that these answers are your own and honest.'
-    if (Object.keys(found).length) {
-      setProblems(found)
-      setError(`${Object.keys(found).length} thing${Object.keys(found).length === 1 ? '' : 's'} to fix before you can submit. They are marked below.`)
-      void save(true)
-      return
+    if (!honest) {
+      setProblems({ _honest: 'Confirm that these answers are your own and honest.' })
+      return setError('Tick the box to confirm these answers are your own.')
     }
     setState('submitting')
     const res = await post<{ problems?: Problems }>('/svc/readiness/progress', { action: 'submit', module: moduleId, answers, honest })
     if (!res.ok) {
       setState('idle')
-      if (res.data.problems) setProblems(res.data.problems)
-      return setError(res.data.error ?? 'Some answers need attention. They are marked below.')
+      const found = res.data.problems ?? {}
+      setProblems(found)
+      const n = Object.keys(found).length
+      setError(res.data.error ?? (n ? `${n} thing${n === 1 ? '' : 's'} to fix before you can submit. They are marked below.` : 'Please try again.'))
+      const first = Object.keys(found).find((k) => !k.startsWith('_'))
+      if (first) document.getElementById(`q-${first}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      return
     }
     router.refresh()
   }

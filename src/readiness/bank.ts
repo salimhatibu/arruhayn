@@ -75,7 +75,7 @@ export type Module = {
   items: Item[]
 }
 
-export const TIER_WORDS: Record<Tier, number> = { S: 30, M: 60, L: 120 }
+export { TIER_WORDS } from './shared'
 
 export const DIMENSIONS: Record<Dimension, string> = {
   AQ: 'Aqeedah and manhaj',
@@ -1578,3 +1578,9 @@ export function findItem(id: string): Item | undefined {
 }
 
 export const isGate = (item: Pick<Item, 'gate'>, gender: Gender) => item.gate === true || item.gate === gender
+
+// What the browser gets for a question: never the answer key, explanations or scoring.
+export function clientItem(item: ResolvedItem): import('./shared').ClientItem {
+  const { id, text, help, format, options, minWords, why, importance, optional, range } = item
+  return JSON.parse(JSON.stringify({ id, text, help, format, options, minWords, why, importance, optional, range }))
+}

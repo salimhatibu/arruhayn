@@ -10,7 +10,8 @@ import { matchByToken } from '@/matchmaking/server'
 
 type Props = { params: Promise<{ locale: Locale }>; searchParams: Promise<{ t?: string }> }
 
-export const metadata: Metadata = { title: 'Matchmaking: for the wali', robots: { index: false, follow: false } }
+// No referrer, so the private link never leaks to another site through a link on this page.
+export const metadata: Metadata = { title: 'Matchmaking: for the wali', robots: { index: false, follow: false }, referrer: 'no-referrer' }
 export const dynamic = 'force-dynamic'
 
 // The page for the woman's wali and the man's representative, reached by a private link.

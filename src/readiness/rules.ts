@@ -16,13 +16,9 @@ import {
   type ViewKey,
 } from './bank'
 
-export type Importance = 'none' | 'nice' | 'important' | 'non-negotiable'
-export const IMPORTANCE: { value: Importance; label: string }[] = [
-  { value: 'none', label: 'Does not matter' },
-  { value: 'nice', label: 'Nice to have' },
-  { value: 'important', label: 'Important' },
-  { value: 'non-negotiable', label: 'Non-negotiable' },
-]
+import { countWords, IMPORTANCE, type Importance } from './shared'
+
+export { countWords, IMPORTANCE, type Importance }
 export const MAX_NON_NEGOTIABLES = 7
 export const MAX_TEXT = 5000
 export const MAX_LINE = 300
@@ -59,10 +55,6 @@ export const PASS_DEFAULTS = { passOverall: 85, passDimension: 60, passKnowledge
 // ---------------------------------------------------------------------------------------------
 // Words and filler
 
-export function countWords(text: string | undefined | null): number {
-  if (!text) return 0
-  return text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length
-}
 
 const normalizeText = (text: string) =>
   text

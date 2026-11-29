@@ -6,7 +6,7 @@ import { Acknowledge, Reanswer } from '@/components/readiness/Actions'
 import { ModuleForm } from '@/components/readiness/ModuleForm'
 import { ReadinessShell } from '@/components/readiness/Shell'
 import type { Locale } from '@/i18n/dictionary'
-import { itemsFor, MODULES, moduleById, moduleIndex, type ResolvedItem } from '@/readiness/bank'
+import { clientItem, itemsFor, MODULES, moduleById, moduleIndex, type ResolvedItem } from '@/readiness/bank'
 import { readinessContext } from '@/readiness/page-data'
 import { answerText, correctAnswers, isUnlocked, knowledgeResult, type Answers } from '@/readiness/rules'
 import { canRetake } from '@/readiness/server'
@@ -78,7 +78,7 @@ export default async function ReadinessModule({ params, searchParams }: Props) {
             your report once you submit.
           </p>
         ) : null}
-        <ModuleForm locale={locale} moduleId={mod.id} gender={gender} saved={retaking ? ({} as Answers) : state?.answers ?? {}} />
+        <ModuleForm locale={locale} moduleId={mod.id} items={itemsFor(mod, gender).map(clientItem)} askedParents={mod.askedParents} saved={retaking ? ({} as Answers) : state?.answers ?? {}} />
       </ReadinessShell>
     )
   }

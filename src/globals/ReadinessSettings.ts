@@ -38,6 +38,7 @@ export const ReadinessSettings: GlobalConfig = {
           type: 'checkbox',
           virtual: true,
           // Payload makes virtual fields read-only in the staff desk unless this is said outright.
+          // Payload makes virtual fields read-only in the admin unless this is set.
           admin: { readOnly: false },
         },
         { name: 'signedOffVersion', type: 'text', admin: { readOnly: true } },

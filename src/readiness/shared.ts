@@ -31,3 +31,11 @@ export type ClientItem = {
   optional?: boolean
   range?: { min: number; max: number; unit: string }
 }
+
+// Whether a question has an answer yet, for the progress counter on the forms.
+export function isAnswered(v: unknown): boolean {
+  if (v === null || v === undefined) return false
+  if (typeof v === 'string') return v.trim().length > 0
+  if (Array.isArray(v)) return v.length > 0 && v.every((x) => x !== null && !(typeof x === 'number' && Number.isNaN(x)))
+  return true
+}

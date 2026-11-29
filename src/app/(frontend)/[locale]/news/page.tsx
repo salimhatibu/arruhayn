@@ -43,7 +43,7 @@ export default async function NewsPage({ params, searchParams }: Props) {
           ))}
         </ul>
       ) : (
-        <p className="muted">{d.news.none}</p>
+        <p className="empty-state">{d.news.none}</p>
       )}
       <Pager locale={locale} page={news.page ?? 1} totalPages={news.totalPages} makeHref={(p) => `/${locale}/news${p > 1 ? `?page=${p}` : ''}`} />
     </div>

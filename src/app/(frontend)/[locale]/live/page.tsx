@@ -60,7 +60,7 @@ export default async function LivePage({ params }: Props) {
         </Link>
       ))}
       <h2>{d.live.upcoming}</h2>
-      {upcoming.docs.length ? <ul className="list">{upcoming.docs.map(item)}</ul> : <p className="muted">{d.live.none}</p>}
+      {upcoming.docs.length ? <ul className="list">{upcoming.docs.map(item)}</ul> : <p className="empty-state">{d.live.none}</p>}
       <p>
         <Link href={`/${locale}/calendar`}>{d.calendar.title} →</Link>
       </p>

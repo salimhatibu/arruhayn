@@ -34,7 +34,7 @@ export function SharedList({
     setSaved(true)
   }
 
-  if (!items.length) return <p className="muted">{d.none}</p>
+  if (!items.length) return <p className="empty-state">{d.none}</p>
   return (
     <>
       <ul className="list">

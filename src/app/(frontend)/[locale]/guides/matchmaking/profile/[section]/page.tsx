@@ -71,7 +71,7 @@ export default async function ProfileSection({ params }: Props) {
   if (!s) notFound()
   return (
     <ReadinessShell locale={locale}>
-      {header(s.title, s.basis ?? '')}
+      {header(s.title, s.intro ?? '')}
       <SectionForm sectionId={s.id} items={sectionItems(s, gender).map(clientItem)} saved={(profile.answers ?? {}) as Answers} home={base} locked={locked} />
     </ReadinessShell>
   )

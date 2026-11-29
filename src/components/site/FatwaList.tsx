@@ -61,7 +61,7 @@ export function StoryActions({
 export function FatwaList({ fatwas, locale, level = 'h3' }: { fatwas: Fatwa[]; locale: Locale; level?: 'h2' | 'h3' }) {
   const Title = level
   const d = t(locale)
-  if (!fatwas.length) return <p className="muted">{d.noFatwas}</p>
+  if (!fatwas.length) return <p className="empty-state">{d.noFatwas}</p>
   return (
     <ul className="story-list">
       {fatwas.map((f) => {

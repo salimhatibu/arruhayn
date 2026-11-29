@@ -178,7 +178,7 @@ export function SavedLists({ locale }: { locale: Locale }) {
             ))}
           </ul>
         ) : (
-          <p className="muted">{d.none}</p>
+          <p className="empty-state">{d.none}</p>
         )}
       </section>
     </div>

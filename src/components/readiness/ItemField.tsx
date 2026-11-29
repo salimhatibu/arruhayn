@@ -1,7 +1,7 @@
 'use client'
 
 import type { Answer } from '@/readiness/rules'
-import { countWords, IMPORTANCE, TIER_WORDS, type ClientItem } from '@/readiness/shared'
+import { countWords, IMPORTANCE, isAnswered, TIER_WORDS, type ClientItem } from '@/readiness/shared'
 
 export function WordCount({ text, need }: { text: string | undefined; need: number }) {
   const have = countWords(text)
@@ -16,11 +16,12 @@ type Props = {
   item: ClientItem
   answer: Answer | undefined
   problem?: string
+  number?: number
   update: (id: string, patch: Partial<Answer>) => void
 }
 
 // One question, in any of the bank's formats. Used by the readiness modules and the matchmaking profile.
-export function ItemField({ item, answer, problem, update }: Props) {
+export function ItemField({ item, answer, problem, number, update }: Props) {
     const a = answer ?? {}
     const id = `q-${item.id}`
     const options = item.options ?? []
@@ -125,9 +126,13 @@ export function ItemField({ item, answer, problem, update }: Props) {
     }
     const whyTier = item.format === 'scenario' ? (item.minWords ?? 'M') : item.why
     return (
-      <div key={item.id} className={`rd-item ${problem ? 'has-problem' : ''}`} id={`item-${item.id}`}>
+      <div key={item.id} className={`rd-item ${problem ? 'has-problem' : ''} ${isAnswered(a.v) ? 'is-answered' : ''}`} id={`item-${item.id}`}>
         <p className="rd-q" id={`${id}-label`}>
-          <span className="rd-id">{item.id}</span>
+          {number ? (
+            <span className="rd-num" aria-hidden="true">
+              {number}
+            </span>
+          ) : null}
           {['text', 'textarea', 'number'].includes(item.format) ? <label htmlFor={id}>{item.text}</label> : <span>{item.text}</span>}
           {item.optional ? <span className="muted small"> (optional)</span> : null}
         </p>

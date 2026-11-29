@@ -129,7 +129,7 @@ export default async function FatwasPage({ params, searchParams }: Props) {
       <div className="layout-side">
         <div>
           {query && !fatwas.length && !issues.length ? (
-            <p className="story-deck">
+            <p className="empty-state">
               {d.search.none} <Link href={`/${locale}/ask`}>{d.ask.title}</Link>
             </p>
           ) : (

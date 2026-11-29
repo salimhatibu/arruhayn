@@ -490,31 +490,85 @@ a.nav__link[aria-current='page'] {
   font-size: 1rem;
   line-height: 1.7;
 }
-.desk-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1.5rem 3rem;
+// The dashboard's numbers: one row of work waiting, one row of what the site holds. Each card opens
+// its list.
+.desk-board {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+}
+.desk-board__label {
+  margin: 0.6rem 0 0;
+  font-family: var(--desk-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-base-550);
+}
+.desk-cards {
+  list-style: none;
   margin: 0;
-  div {
-    display: flex;
-    flex-direction: column-reverse;
-    gap: 0.2rem;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+  gap: 0.75rem;
+}
+.desk-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  height: 100%;
+  padding: 1rem 1.1rem 0.95rem;
+  border: 1px solid var(--color-base-150);
+  border-radius: 12px;
+  background: var(--color-base-0);
+  color: var(--color-base-900);
+  text-decoration: none;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s,
+    transform 0.2s;
+  &:hover {
+    border-color: var(--color-base-300);
+    box-shadow: 0 12px 28px -14px rgb(36 18 31 / 0.35);
+    transform: translateY(-1px);
   }
-  dd {
-    margin: 0;
-    font-family: var(--font-serif);
-    font-weight: 700;
-    font-size: 2rem;
-    line-height: 1;
-    color: var(--color-base-900);
-    font-variant-numeric: lining-nums tabular-nums;
+}
+.desk-card__n {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 2.1rem;
+  line-height: 1;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.desk-card__label {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.desk-card__state {
+  margin-top: 0.35rem;
+  font-family: var(--desk-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-success-500, #4f7048);
+}
+.desk-card.is-hot {
+  border-color: var(--desk-wine);
+  background: linear-gradient(160deg, #fff6f2, var(--color-base-0) 70%);
+  box-shadow: inset 4px 0 0 var(--desk-wine);
+  .desk-card__n {
+    color: var(--desk-wine);
   }
-  dt {
-    font-family: var(--desk-mono);
-    font-size: 0.62rem;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--color-base-550);
+  .desk-card__state {
+    color: var(--desk-wine);
+  }
+}
+.desk-cards--quiet .desk-card {
+  background: transparent;
+  .desk-card__n {
+    font-size: 1.6rem;
   }
 }
 
@@ -1019,6 +1073,15 @@ select,
   display: flex;
   gap: 0.25rem;
   overflow-x: auto;
+  flex: 1 1 0;
+  min-width: 0;
+  scrollbar-width: thin;
+  // A soft fade at the end shows that more tabs scroll into view.
+  mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+  padding-inline-end: 2rem;
+}
+[dir='rtl'] .status-tabs__list {
+  mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent);
 }
 .status-tab {
   position: relative;

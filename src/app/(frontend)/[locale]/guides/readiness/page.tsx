@@ -7,7 +7,7 @@ import { ReadinessShell } from '@/components/readiness/Shell'
 import { t, type Locale } from '@/i18n/dictionary'
 import { emailConfigured } from '@/lib/email'
 import { turnstileSiteKey } from '@/lib/turnstile'
-import { MODULES } from '@/readiness/bank'
+import { itemsFor, MODULES } from '@/readiness/bank'
 import { readinessContext } from '@/readiness/page-data'
 import { isUnlocked } from '@/readiness/rules'
 
@@ -97,23 +97,33 @@ export default async function ReadinessHome({ params }: Props) {
       <p className="muted">
         {ctx.member.displayName} · {ctx.gender === 'female' ? 'Women’s questions' : 'Men’s questions'}
       </p>
-      <div className="rd-progress" aria-label={`${done} of ${MODULES.length} modules done`}>
-        <span style={{ width: `${(done / MODULES.length) * 100}%` }} />
+      <div className="rd-overview">
+        <div className="rd-overview-num">
+          <strong>{done}</strong>
+          <span>of {MODULES.length} modules done</span>
+        </div>
+        <div className="rd-overview-bar">
+          <div className="rd-progress" role="progressbar" aria-valuemin={0} aria-valuemax={MODULES.length} aria-valuenow={done} aria-label="Modules done">
+            <span style={{ width: `${(done / MODULES.length) * 100}%` }} />
+          </div>
+          <p className="muted small">{STATUS_TEXT[status]}</p>
+        </div>
       </div>
-      <p className="muted small">
-        {done} of {MODULES.length} modules done · {STATUS_TEXT[status]}
-      </p>
 
       <ol className="rd-modules">
-        {MODULES.map((m) => {
+        {MODULES.map((m, i) => {
           const s = ctx.states[m.id]
           const unlocked = isUnlocked(m.id, ctx.states)
           const state = !s || s.status === 'draft' ? (unlocked ? (s ? 'Draft saved' : 'Open') : 'Locked') : s.acknowledged ? 'Done' : 'Corrections to read'
+          const key = state.split(' ')[0].toLowerCase()
           const href = `${base}/${m.id.toLowerCase()}`
+          const count = itemsFor(m, ctx.gender ?? 'female').length
           return (
-            <li key={m.id} className={`rd-module ${unlocked ? '' : 'is-locked'}`}>
-              <span className="rd-id">{m.id}</span>
-              <div>
+            <li key={m.id} className={`rd-module is-${key}`}>
+              <span className="rd-module-badge" aria-hidden="true">
+                {key === 'done' ? '✓' : i + 1}
+              </span>
+              <div className="rd-module-body">
                 {unlocked ? (
                   <Link href={href} className="title">
                     {m.title}
@@ -121,11 +131,9 @@ export default async function ReadinessHome({ params }: Props) {
                 ) : (
                   <span className="title">{m.title}</span>
                 )}
-                <p className="muted small" style={{ margin: 0 }}>
-                  {m.basis}
-                </p>
+                <span className="rd-module-meta">{count} questions</span>
               </div>
-              <span className={`rd-pill rd-pill-${state.split(' ')[0].toLowerCase()}`}>{state}</span>
+              <span className={`rd-pill rd-pill-${key}`}>{state}</span>
             </li>
           )
         })}

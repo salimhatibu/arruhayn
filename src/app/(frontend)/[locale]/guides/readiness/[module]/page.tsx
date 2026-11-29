@@ -101,7 +101,7 @@ export default async function ReadinessModule({ params, searchParams }: Props) {
       </p>
 
       <ol className="rd-corrections">
-        {items.map((item) => {
+        {items.map((item, n) => {
           const a = state.answers[item.id]
           const shown = answerText(item, a)
           const isKnowledge = item.format === 'knowledge'
@@ -112,7 +112,10 @@ export default async function ReadinessModule({ params, searchParams }: Props) {
           return (
             <li key={item.id} className={`rd-correction ${result ? (result.known ? 'is-right' : result.corrected ? 'is-corrected' : 'is-wrong') : ''}`}>
               <p className="rd-q">
-                <span className="rd-id">{item.id}</span> {item.text}
+                <span className="rd-num" aria-hidden="true">
+                  {n + 1}
+                </span>
+                {item.text}
               </p>
               <div className="rd-answer">
                 <span className="muted small">Your answer</span>

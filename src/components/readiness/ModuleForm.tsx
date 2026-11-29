@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Locale } from '@/i18n/dictionary'
 import type { Answer, Answers, Problems } from '@/readiness/rules'
 import type { ClientItem } from '@/readiness/shared'
+import { FormProgress } from '@/components/readiness/FormProgress'
 
 import { ItemField } from './ItemField'
 import { BASE, post } from './post'
@@ -69,7 +70,7 @@ export function ModuleForm({ locale, moduleId, items, askedParents, saved }: Pro
       const n = Object.keys(found).length
       setError(res.data.error ?? (n ? `${n} thing${n === 1 ? '' : 's'} to fix before you can submit. They are marked below.` : 'Please try again.'))
       const first = Object.keys(found).find((k) => !k.startsWith('_'))
-      if (first) document.getElementById(`q-${first}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      if (first) document.getElementById(`item-${first}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
       return
     }
     router.refresh()
@@ -102,8 +103,10 @@ export function ModuleForm({ locale, moduleId, items, askedParents, saved }: Pro
         </div>
       ) : null}
 
-      {items.map((item) => (
-        <ItemField key={item.id} item={item} answer={answers[item.id]} problem={problems[item.id]} update={update} />
+      <FormProgress items={items} answers={answers} />
+
+      {items.map((item, i) => (
+        <ItemField key={item.id} number={i + 1} item={item} answer={answers[item.id]} problem={problems[item.id]} update={update} />
       ))}
 
       {problems._nonNegotiables ? (

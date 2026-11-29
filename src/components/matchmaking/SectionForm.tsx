@@ -7,6 +7,7 @@ import { ItemField } from '@/components/readiness/ItemField'
 import { post } from '@/components/readiness/post'
 import type { Answer, Answers, Problems } from '@/readiness/rules'
 import type { ClientItem } from '@/readiness/shared'
+import { FormProgress } from '@/components/readiness/FormProgress'
 
 // One section of the matchmaking profile. Questions shared with readiness arrive filled in.
 export function SectionForm({ sectionId, items, saved, home, locked }: { sectionId: string; items: ClientItem[]; saved: Answers; home: string; locked: boolean }) {
@@ -39,6 +40,8 @@ export function SectionForm({ sectionId, items, saved, home, locked }: { section
     const found = res.data.problems ?? {}
     if (Object.keys(found).length) {
       setProblems(found)
+      const first = Object.keys(found).find((k) => !k.startsWith('_'))
+      if (first) document.getElementById(`item-${first}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
       return setError(`Saved. ${Object.keys(found).length} thing${Object.keys(found).length === 1 ? '' : 's'} still to complete before you can submit. They are marked below.`)
     }
     if (done) {
@@ -49,8 +52,10 @@ export function SectionForm({ sectionId, items, saved, home, locked }: { section
 
   return (
     <fieldset className="stack" style={{ marginTop: '1.5rem', border: 0, padding: 0 }} disabled={locked}>
-      {items.map((item) => (
-        <ItemField key={item.id} item={item} answer={answers[item.id]} problem={problems[item.id]} update={update} />
+      <FormProgress items={items} answers={answers} />
+
+      {items.map((item, i) => (
+        <ItemField key={item.id} number={i + 1} item={item} answer={answers[item.id]} problem={problems[item.id]} update={update} />
       ))}
       {problems._nonNegotiables ? (
         <p className="error" role="alert">

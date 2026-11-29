@@ -83,6 +83,11 @@ export interface Config {
     subscribers: Subscriber;
     'readiness-members': ReadinessMember;
     'readiness-submissions': ReadinessSubmission;
+    'match-profiles': MatchProfile;
+    'match-suggestions': MatchSuggestion;
+    matches: Match;
+    'match-messages': MatchMessage;
+    'match-reports': MatchReport;
     media: Media;
     users: User;
     'payload-kv': PayloadKv;
@@ -108,6 +113,11 @@ export interface Config {
     subscribers: SubscribersSelect<false> | SubscribersSelect<true>;
     'readiness-members': ReadinessMembersSelect<false> | ReadinessMembersSelect<true>;
     'readiness-submissions': ReadinessSubmissionsSelect<false> | ReadinessSubmissionsSelect<true>;
+    'match-profiles': MatchProfilesSelect<false> | MatchProfilesSelect<true>;
+    'match-suggestions': MatchSuggestionsSelect<false> | MatchSuggestionsSelect<true>;
+    matches: MatchesSelect<false> | MatchesSelect<true>;
+    'match-messages': MatchMessagesSelect<false> | MatchMessagesSelect<true>;
+    'match-reports': MatchReportsSelect<false> | MatchReportsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -122,10 +132,12 @@ export interface Config {
   globals: {
     'site-settings': SiteSetting;
     'readiness-settings': ReadinessSetting;
+    'matchmaking-settings': MatchmakingSetting;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
     'readiness-settings': ReadinessSettingsSelect<false> | ReadinessSettingsSelect<true>;
+    'matchmaking-settings': MatchmakingSettingsSelect<false> | MatchmakingSettingsSelect<true>;
   };
   locale: 'en' | 'ar';
   widgets: {
@@ -747,6 +759,246 @@ export interface ReadinessSubmission {
   createdAt: string;
 }
 /**
+ * Verify each profile (ID, masjid, referrals and, for women, the wali), then set the status to "Active in pool". Only active profiles are matched.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "match-profiles".
+ */
+export interface MatchProfile {
+  id: number;
+  title?: string | null;
+  member: number | ReadinessMember;
+  gender?: ('female' | 'male') | null;
+  country?: string | null;
+  city?: string | null;
+  /**
+   * "Active in pool" needs every check below. Staff can also pause, close or remove a profile.
+   */
+  status: 'draft' | 'pending' | 'active' | 'in-match' | 'cooldown' | 'paused' | 'closed' | 'removed';
+  poolSince?: string | null;
+  cooldownUntil?: string | null;
+  submittedAt?: string | null;
+  /**
+   * Record each check. The ID image is deleted as soon as you mark it verified or rejected.
+   */
+  verification?: {
+    idStatus?: ('none' | 'uploaded' | 'verified' | 'rejected') | null;
+    idDocType?: ('passport' | 'national-id' | 'licence' | 'residence') | null;
+    idCountry?: string | null;
+    idBirthYear?: number | null;
+    idNote?: string | null;
+    idCheckedAt?: string | null;
+    idCheckedBy?: (number | null) | User;
+    masjidOutcome?: ('pending' | 'confirmed' | 'not-known' | 'unreachable') | null;
+    guardianOutcome?: ('pending' | 'confirmed' | 'declined' | 'not-needed') | null;
+    masjidNote?: string | null;
+    guardianNote?: string | null;
+    concernsResolved?: boolean | null;
+    idKey?: string | null;
+    idUploadedAt?: string | null;
+  };
+  guardian?: {
+    name?: string | null;
+    relationship?: string | null;
+    route?: ('wali' | 'imam' | 'representative' | 'none') | null;
+    phone?: string | null;
+    email?: string | null;
+    country?: string | null;
+    agreed?: boolean | null;
+  };
+  masjidContact?: {
+    name?: string | null;
+    role?: string | null;
+    phone?: string | null;
+  };
+  /**
+   * Ask as nasihah: prayer and where, dealings with people, money and anger, character at home, marriage history, anything a family should know.
+   */
+  referrals?:
+    | {
+        name?: string | null;
+        relationship?: string | null;
+        yearsKnown?: number | null;
+        phone?: string | null;
+        email?: string | null;
+        country?: string | null;
+        masjidLink?: boolean | null;
+        closeRelative?: boolean | null;
+        agreed?: boolean | null;
+        outcome?: ('pending' | 'positive' | 'concerns' | 'unreachable') | null;
+        /**
+         * A short summary of what they said.
+         */
+        note?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  answersText?: string | null;
+  flags?: string | null;
+  /**
+   * Private. Never shown to the member.
+   */
+  facilitatorNote?: string | null;
+  answers?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  consents?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Approve each proposed pair by setting it to "Released" (select several and use Edit to release them together). To refuse one, set "Removed by facilitator" and give a reason.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "match-suggestions".
+ */
+export interface MatchSuggestion {
+  id: number;
+  title?: string | null;
+  woman: number | MatchProfile;
+  man: number | MatchProfile;
+  /**
+   * Mutual score, 0 to 1.
+   */
+  score?: number | null;
+  status: 'proposed' | 'released' | 'both-interested' | 'closed' | 'withdrawn' | 'removed';
+  /**
+   * Required when you remove a suggestion. Internal only.
+   */
+  removalReason?: string | null;
+  womanDecision?: ('pending' | 'interested' | 'declined' | 'expired') | null;
+  manDecision?: ('pending' | 'interested' | 'declined' | 'expired') | null;
+  releasedAt?: string | null;
+  expiresAt?: string | null;
+  details?: string | null;
+  womanAlignments?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  manAlignments?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Review a new match, then set it to "With the wali" and send him the wali link. When he agrees it becomes active. Record the outcome here: "Nikah" or "Did not proceed".
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "matches".
+ */
+export interface Match {
+  id: number;
+  title?: string | null;
+  woman: number | MatchProfile;
+  man: number | MatchProfile;
+  suggestion?: (number | null) | MatchSuggestion;
+  status: 'review' | 'wali' | 'active' | 'paused' | 'nikah' | 'ended';
+  waliDecision?: ('pending' | 'agreed' | 'declined') | null;
+  startedAt?: string | null;
+  endedAt?: string | null;
+  /**
+   * Shown to both of them and the walis only once the match is active. You may add or remove questions.
+   */
+  agenda?:
+    | {
+        meeting?: ('0' | '1' | '2' | '3') | null;
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Up to three meetings, always with a wali or mahram present. Notes are private.
+   */
+  meetings?:
+    | {
+        date?: string | null;
+        place?: string | null;
+        notes?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  outcomeNote?: string | null;
+  waliToken?: string | null;
+  repToken?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Every match room message. To post as the facilitator, create a message here and choose the match.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "match-messages".
+ */
+export interface MatchMessage {
+  id: number;
+  match: number | Match;
+  role?: ('woman' | 'man' | 'wali' | 'representative' | 'facilitator') | null;
+  author?: string | null;
+  body: string;
+  /**
+   * Someone in the room reported this message.
+   */
+  reported?: boolean | null;
+  /**
+   * Hide it from the room.
+   */
+  hidden?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Look into each concern. To pause a match while you do, set the match to "Paused (concern)".
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "match-reports".
+ */
+export interface MatchReport {
+  id: number;
+  title?: string | null;
+  status?: ('open' | 'closed') | null;
+  /**
+   * Who raised it.
+   */
+  from?: string | null;
+  profile?: (number | null) | MatchProfile;
+  match?: (number | null) | Match;
+  message?: (number | null) | MatchMessage;
+  forWoman?: boolean | null;
+  body?: string | null;
+  /**
+   * What you found and did. Private.
+   */
+  note?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -833,6 +1085,26 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'readiness-submissions';
         value: number | ReadinessSubmission;
+      } | null)
+    | ({
+        relationTo: 'match-profiles';
+        value: number | MatchProfile;
+      } | null)
+    | ({
+        relationTo: 'match-suggestions';
+        value: number | MatchSuggestion;
+      } | null)
+    | ({
+        relationTo: 'matches';
+        value: number | Match;
+      } | null)
+    | ({
+        relationTo: 'match-messages';
+        value: number | MatchMessage;
+      } | null)
+    | ({
+        relationTo: 'match-reports';
+        value: number | MatchReport;
       } | null)
     | ({
         relationTo: 'media';
@@ -1180,6 +1452,166 @@ export interface ReadinessSubmissionsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "match-profiles_select".
+ */
+export interface MatchProfilesSelect<T extends boolean = true> {
+  title?: T;
+  member?: T;
+  gender?: T;
+  country?: T;
+  city?: T;
+  status?: T;
+  poolSince?: T;
+  cooldownUntil?: T;
+  submittedAt?: T;
+  verification?:
+    | T
+    | {
+        idStatus?: T;
+        idDocType?: T;
+        idCountry?: T;
+        idBirthYear?: T;
+        idNote?: T;
+        idCheckedAt?: T;
+        idCheckedBy?: T;
+        masjidOutcome?: T;
+        guardianOutcome?: T;
+        masjidNote?: T;
+        guardianNote?: T;
+        concernsResolved?: T;
+        idKey?: T;
+        idUploadedAt?: T;
+      };
+  guardian?:
+    | T
+    | {
+        name?: T;
+        relationship?: T;
+        route?: T;
+        phone?: T;
+        email?: T;
+        country?: T;
+        agreed?: T;
+      };
+  masjidContact?:
+    | T
+    | {
+        name?: T;
+        role?: T;
+        phone?: T;
+      };
+  referrals?:
+    | T
+    | {
+        name?: T;
+        relationship?: T;
+        yearsKnown?: T;
+        phone?: T;
+        email?: T;
+        country?: T;
+        masjidLink?: T;
+        closeRelative?: T;
+        agreed?: T;
+        outcome?: T;
+        note?: T;
+        id?: T;
+      };
+  answersText?: T;
+  flags?: T;
+  facilitatorNote?: T;
+  answers?: T;
+  consents?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "match-suggestions_select".
+ */
+export interface MatchSuggestionsSelect<T extends boolean = true> {
+  title?: T;
+  woman?: T;
+  man?: T;
+  score?: T;
+  status?: T;
+  removalReason?: T;
+  womanDecision?: T;
+  manDecision?: T;
+  releasedAt?: T;
+  expiresAt?: T;
+  details?: T;
+  womanAlignments?: T;
+  manAlignments?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "matches_select".
+ */
+export interface MatchesSelect<T extends boolean = true> {
+  title?: T;
+  woman?: T;
+  man?: T;
+  suggestion?: T;
+  status?: T;
+  waliDecision?: T;
+  startedAt?: T;
+  endedAt?: T;
+  agenda?:
+    | T
+    | {
+        meeting?: T;
+        text?: T;
+        id?: T;
+      };
+  meetings?:
+    | T
+    | {
+        date?: T;
+        place?: T;
+        notes?: T;
+        id?: T;
+      };
+  outcomeNote?: T;
+  waliToken?: T;
+  repToken?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "match-messages_select".
+ */
+export interface MatchMessagesSelect<T extends boolean = true> {
+  match?: T;
+  role?: T;
+  author?: T;
+  body?: T;
+  reported?: T;
+  hidden?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "match-reports_select".
+ */
+export interface MatchReportsSelect<T extends boolean = true> {
+  title?: T;
+  status?: T;
+  from?: T;
+  profile?: T;
+  match?: T;
+  message?: T;
+  forWoman?: T;
+  body?: T;
+  note?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media_select".
  */
 export interface MediaSelect<T extends boolean = true> {
@@ -1361,6 +1793,59 @@ export interface ReadinessSetting {
   createdAt?: string | null;
 }
 /**
+ * Matchmaking only opens when "Open to members" is ticked and the current matchmaking content is signed off. Only members who passed readiness can join.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "matchmaking-settings".
+ */
+export interface MatchmakingSetting {
+  id: number;
+  currentVersion?: string | null;
+  signOff?: boolean | null;
+  signedOffVersion?: string | null;
+  signedOffBy?: (number | null) | User;
+  signedOffAt?: string | null;
+  /**
+   * Has no effect until the current matchmaking content is signed off.
+   */
+  open?: boolean | null;
+  /**
+   * They are only ever suggested to women who said they are open to it.
+   */
+  marriedMenAdmitted?: boolean | null;
+  /**
+   * Change this when the matchmaking terms or privacy notice change: everyone is asked to consent again.
+   */
+  termsVersion?: string | null;
+  threshold?: number | null;
+  maxSuggestions?: number | null;
+  expiryDays?: number | null;
+  cooldownDays?: number | null;
+  /**
+   * How much each area counts in the score. They need not add up to 100.
+   */
+  weights?: {
+    deen?: number | null;
+    character?: number | null;
+    life?: number | null;
+    money?: number | null;
+    family?: number | null;
+    personal?: number | null;
+  };
+  /**
+   * One per line, such as KES=0.0077. Used to compare mahr and provision across currencies.
+   */
+  rates?: string | null;
+  /**
+   * Matching also runs every Monday. New suggestions wait for your approval.
+   */
+  runNow?: boolean | null;
+  lastRunAt?: string | null;
+  lastRunSummary?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings_select".
  */
@@ -1407,6 +1892,41 @@ export interface ReadinessSettingsSelect<T extends boolean = true> {
         PR?: T;
       };
   termsVersion?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "matchmaking-settings_select".
+ */
+export interface MatchmakingSettingsSelect<T extends boolean = true> {
+  currentVersion?: T;
+  signOff?: T;
+  signedOffVersion?: T;
+  signedOffBy?: T;
+  signedOffAt?: T;
+  open?: T;
+  marriedMenAdmitted?: T;
+  termsVersion?: T;
+  threshold?: T;
+  maxSuggestions?: T;
+  expiryDays?: T;
+  cooldownDays?: T;
+  weights?:
+    | T
+    | {
+        deen?: T;
+        character?: T;
+        life?: T;
+        money?: T;
+        family?: T;
+        personal?: T;
+      };
+  rates?: T;
+  runNow?: T;
+  lastRunAt?: T;
+  lastRunSummary?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

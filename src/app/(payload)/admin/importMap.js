@@ -26,6 +26,8 @@ import { ListIntro as ListIntro_7d9d64421c51ce40e821d6cec2d06f3d } from '@/compo
 import { StatusTabs as StatusTabs_5ee9cef6b97956eae958afe567e6630e } from '@/components/admin/StatusTabs'
 import { LiveRoomLink as LiveRoomLink_f5f3aec6ca572f0da4674aa795fcc3ce } from '@/components/admin/LiveRoomLink'
 import { AudioUpload as AudioUpload_277d6fd41e8d1febac87b7e86938523f } from '@/components/admin/AudioUpload'
+import { MatchIdLink as MatchIdLink_b1741c1ee948c629848b1e78d54d4981 } from '@/components/admin/MatchIdLink'
+import { MatchLinks as MatchLinks_5951cf4863f681382c256e63506ad288 } from '@/components/admin/MatchLinks'
 import { Icon as Icon_e60daefd9ca0ae7722c67ce9a39e1dd6 } from '@/components/admin/Graphics'
 import { Logo as Logo_e60daefd9ca0ae7722c67ce9a39e1dd6 } from '@/components/admin/Graphics'
 import { DashboardIntro as DashboardIntro_18d6cb17d810cbc0153a098c2eb10507 } from '@/components/admin/DashboardIntro'
@@ -64,6 +66,8 @@ export const importMap = {
   "@/components/admin/StatusTabs#StatusTabs": StatusTabs_5ee9cef6b97956eae958afe567e6630e,
   "@/components/admin/LiveRoomLink#LiveRoomLink": LiveRoomLink_f5f3aec6ca572f0da4674aa795fcc3ce,
   "@/components/admin/AudioUpload#AudioUpload": AudioUpload_277d6fd41e8d1febac87b7e86938523f,
+  "@/components/admin/MatchIdLink#MatchIdLink": MatchIdLink_b1741c1ee948c629848b1e78d54d4981,
+  "@/components/admin/MatchLinks#MatchLinks": MatchLinks_5951cf4863f681382c256e63506ad288,
   "@/components/admin/Graphics#Icon": Icon_e60daefd9ca0ae7722c67ce9a39e1dd6,
   "@/components/admin/Graphics#Logo": Logo_e60daefd9ca0ae7722c67ce9a39e1dd6,
   "@/components/admin/DashboardIntro#DashboardIntro": DashboardIntro_18d6cb17d810cbc0153a098c2eb10507,

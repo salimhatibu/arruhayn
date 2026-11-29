@@ -43,6 +43,11 @@ The dashboard steps (live classes, recording uploads, your own domain, email) ar
   their source and one second attempt; reflections are scored by a facilitator. A report shows
   scores by area, the core questions, and a reading plan. Members can download or delete their
   data at any time. English only for now; see [Readiness programme](docs/READINESS.md).
+- **Matchmaking** (`/guides/matchmaking`): supervised matchmaking for people who passed readiness.
+  No photos and no browsing. At most five ranked suggestions are shown, each approved by the
+  facilitator. Each side decides blind, and the wali agrees before a logged match room opens.
+  Profiles are verified first: ID with the face covered, masjid, three referrals and the wali.
+  See [Matchmaking](docs/MATCHMAKING.md).
 - **Share** buttons everywhere: the phone's share sheet, or copy link, WhatsApp, Telegram, X,
   Facebook, and email.
 

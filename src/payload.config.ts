@@ -15,6 +15,11 @@ import { Fatwas } from './collections/Fatwas'
 import { Glossary } from './collections/Glossary'
 import { Guides } from './collections/Guides'
 import { HijriMonths } from './collections/HijriMonths'
+import { MatchMessages } from './collections/MatchMessages'
+import { MatchProfiles } from './collections/MatchProfiles'
+import { MatchReports } from './collections/MatchReports'
+import { Matches } from './collections/Matches'
+import { MatchSuggestions } from './collections/MatchSuggestions'
 import { Media } from './collections/Media'
 import { News } from './collections/News'
 import { Newsletters } from './collections/Newsletters'
@@ -27,6 +32,7 @@ import { Subscribers } from './collections/Subscribers'
 import { Topics } from './collections/Topics'
 import { Users } from './collections/Users'
 import { LIST_DESCRIPTIONS } from './components/admin/listMeta'
+import { MatchmakingSettings } from './globals/MatchmakingSettings'
 import { ReadinessSettings } from './globals/ReadinessSettings'
 import { SiteSettings } from './globals/SiteSettings'
 import { emailConfigured, resendAdapter } from './lib/email'
@@ -148,10 +154,15 @@ export default buildConfig({
     Subscribers,
     ReadinessMembers,
     ReadinessSubmissions,
+    MatchProfiles,
+    MatchSuggestions,
+    Matches,
+    MatchMessages,
+    MatchReports,
     Media,
     Users,
   ].map(withListUI),
-  globals: [SiteSettings, ReadinessSettings],
+  globals: [SiteSettings, ReadinessSettings, MatchmakingSettings],
   localization: {
     locales: [
       { label: 'English', code: 'en' },

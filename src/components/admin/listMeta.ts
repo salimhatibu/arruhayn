@@ -18,6 +18,11 @@ export const LIST_ICONS: Record<string, string> = {
   users: 'M9 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-6 7a6 6 0 0 1 12 0m2-9a3 3 0 1 0 0-6m2 15a6 6 0 0 0-3-5',
   'readiness-members': 'M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10Z',
   'readiness-submissions': 'M6 4h9l3 3v13H6V4Zm3 8 2 2 4-4',
+  'match-profiles': 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0',
+  'match-suggestions': 'M7 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm10 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3 19a4 4 0 0 1 8 0m2 0a4 4 0 0 1 8 0',
+  matches: 'M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10Zm-3-10h6',
+  'match-messages': 'M4 5h16v11H8l-4 4V5Z',
+  'match-reports': 'M12 4 3 20h18L12 4Zm0 6v4m0 3h.01',
 }
 
 export const LIST_DESCRIPTIONS: Record<string, string> = {

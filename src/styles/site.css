@@ -1000,3 +1000,21 @@ a.boxed:hover { background: var(--rust); color: #fff; }
   .rd-bars li { grid-template-columns: 1fr 4rem; }
   .rd-bar { grid-column: 1 / -1; grid-row: 2; }
 }
+
+/* Matchmaking */
+.mm-card { margin-top: 1rem; }
+.mm-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.5rem 1.25rem; margin: 0.75rem 0 1rem; }
+.mm-rows div { border-bottom: 1px solid var(--line); padding-bottom: 0.35rem; }
+.mm-rows dt { font-size: 0.8rem; color: var(--muted, #666); }
+.mm-rows dd { margin: 0; }
+.mm-ref { border-top: 1px solid var(--line); padding-top: 1rem; margin-top: 1rem; }
+.mm-id-canvas { border: 1px dashed var(--line-strong); border-radius: 8px; padding: 0.5rem; background: var(--paper, #fff); }
+.mm-id-canvas canvas { display: block; max-width: 100%; height: auto; cursor: crosshair; }
+.mm-id-canvas.is-empty { display: none; }
+.mm-messages { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.6rem; max-height: 32rem; overflow-y: auto; }
+.mm-msg { border: 1px solid var(--line); border-radius: 10px; padding: 0.6rem 0.8rem; max-width: 42rem; }
+.mm-msg.is-mine { align-self: flex-end; background: var(--lilac); }
+.mm-msg.is-fac { border-color: var(--plum); }
+.mm-msg-meta { margin: 0 0 0.25rem; font-size: 0.8rem; display: flex; gap: 0.5rem; align-items: baseline; flex-wrap: wrap; }
+.linkish { background: none; border: 0; padding: 0; color: var(--plum); text-decoration: underline; cursor: pointer; font: inherit; }
+.mm-msg-meta .linkish { font-size: 0.8rem; margin-left: auto; }

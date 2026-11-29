@@ -1,4 +1,5 @@
 import type { Access, CollectionConfig, FieldAccess } from 'payload'
+import { APIError } from 'payload'
 
 import { hasRole, hiddenUnless } from '@/access/roles'
 
@@ -132,13 +133,13 @@ export const ReadinessMembers: CollectionConfig = {
         const next = data.status
         if (next && next !== originalDoc?.status) {
           if (next !== 'passed' && next !== 'not-yet') {
-            throw new Error('Staff can only set "Passed" or "Not yet". The other statuses follow the person’s progress.')
+            throw new APIError('Staff can only set "Passed" or "Not yet". The other statuses follow the person’s progress.', 400, undefined, true)
           }
           if (next === 'passed') {
             const { memberEligibility } = await import('@/readiness/server')
             const result = await memberEligibility(req.payload, originalDoc.id)
             if (!result.eligible) {
-              throw new Error(`This person does not meet the pass requirements yet: ${result.reasons.join(' ')}`)
+              throw new APIError(`This person does not meet the pass requirements yet: ${result.reasons.join(' ')}`, 400, undefined, true)
             }
           }
           data.decidedBy = req.user.id
@@ -147,15 +148,12 @@ export const ReadinessMembers: CollectionConfig = {
         return data
       },
     ],
-    afterDelete: [
-      async ({ doc, req }) => {
-        // A member's answers go with them.
-        await req.payload.delete({
-          collection: 'readiness-submissions',
-          where: { member: { equals: doc.id } },
-          overrideAccess: true,
-          req,
-        })
+    // A member's answers and matchmaking profile go with them. This runs before the delete because
+    // the database clears their links to the member once the member is gone.
+    beforeDelete: [
+      async ({ id, req }) => {
+        await req.payload.delete({ collection: 'match-profiles', where: { member: { equals: id } }, overrideAccess: true, req })
+        await req.payload.delete({ collection: 'readiness-submissions', where: { member: { equals: id } }, overrideAccess: true, req })
       },
     ],
   },

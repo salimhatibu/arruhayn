@@ -176,6 +176,11 @@ const en = {
       'A private readiness programme in ten modules: what you know, what you want, and what you can offer. Every answer is corrected with its evidence, and a facilitator reviews your reflections.',
     readinessCta: 'Start the readiness programme',
     readinessEnglishOnly: '',
+    matchmakingLabel: 'Matchmaking',
+    matchmakingTitle: 'Supervised matchmaking',
+    matchmakingBody:
+      'For those who passed the readiness programme. No photos and no browsing: at most five suggestions at a time, chosen for fit and approved by the facilitator, with the wali involved from the start.',
+    matchmakingCta: 'Go to matchmaking',
     article: 'Article',
     checklist: 'Checklist',
     path: 'Reading path',
@@ -550,6 +555,11 @@ const ar: Dictionary = {
       'برنامج خاص للاستعداد للزواج في عشر وحدات: ما تعرفه، وما تريده، وما تقدّمه. تُصحَّح كل إجابة بدليلها، ويراجع الميسّر إجاباتك التأملية.',
     readinessCta: 'ابدأ برنامج الاستعداد',
     readinessEnglishOnly: 'البرنامج متاح حاليًا باللغة الإنجليزية فقط.',
+    matchmakingLabel: 'التوفيق',
+    matchmakingTitle: 'التوفيق بإشراف',
+    matchmakingBody:
+      'لمن اجتاز برنامج الاستعداد. لا صور ولا تصفّح: خمسة اقتراحات على الأكثر في كل مرة، يختارها النظام ويعتمدها المشرف، مع مشاركة الولي من البداية.',
+    matchmakingCta: 'انتقل إلى التوفيق',
     article: 'مقال',
     checklist: 'قائمة',
     path: 'مسار قراءة',

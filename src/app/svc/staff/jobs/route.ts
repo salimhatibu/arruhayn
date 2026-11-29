@@ -57,5 +57,10 @@ export async function POST(request: Request) {
     done.confirmationsSent = await sendPendingConfirmations(payload)
   }
 
+  // Matchmaking: expire unanswered suggestions, end cooldowns, delete stale ID images, and the
+  // weekly matching run.
+  const { matchmakingJobs } = await import('@/matchmaking/server')
+  Object.assign(done, await matchmakingJobs(payload))
+
   return json({ ok: true, ...done })
 }

@@ -2,6 +2,7 @@ import { errorJson } from '@/lib/staff'
 import { getPayloadClient } from '@/lib/payload'
 import { currentMember } from '@/readiness/auth'
 import { memberSubmissions } from '@/readiness/server'
+import { profileOf } from '@/matchmaking/server'
 
 // A member's own data, as one JSON file (their right of access).
 export async function GET() {
@@ -31,8 +32,22 @@ export async function GET() {
     feedback: d.feedback,
     earlierAttempts: d.history,
   }))
+  // Their matchmaking profile too, without the internal verification notes and image key.
+  const mp = await profileOf(payload, member.id)
+  const matchmaking = mp
+    ? {
+        status: mp.status,
+        submittedAt: mp.submittedAt,
+        answers: mp.answers,
+        consents: mp.consents,
+        guardian: mp.guardian,
+        masjidContact: mp.masjidContact,
+        referrals: (mp.referrals ?? []).map(({ outcome: _o, note: _n, ...r }) => r),
+        verification: { id: mp.verification?.idStatus, masjid: mp.verification?.masjidOutcome, wali: mp.verification?.guardianOutcome },
+      }
+    : null
   const stamp = new Date().toISOString().slice(0, 10)
-  return new Response(JSON.stringify({ exportedAt: new Date().toISOString(), profile, modules }, null, 2), {
+  return new Response(JSON.stringify({ exportedAt: new Date().toISOString(), profile, modules, matchmaking }, null, 2), {
     headers: {
       'content-type': 'application/json; charset=utf-8',
       'content-disposition': `attachment; filename="arruhayn-readiness-${stamp}.json"`,

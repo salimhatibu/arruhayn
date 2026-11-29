@@ -23,7 +23,7 @@ const STATUS_TEXT: Record<string, string> = {
   'in-progress': 'In progress',
   'awaiting-review': 'All modules submitted. The facilitator is reviewing your answers.',
   'awaiting-decision': 'Reviewed. The facilitator will now make the final decision.',
-  passed: 'Passed. You are prepared for marriage, and may apply to matchmaking when it opens.',
+  passed: 'Passed. You are prepared for marriage, and may now join matchmaking.',
   'not-yet': 'Not yet. Your report has a learning plan and your retake date.',
 }
 
@@ -131,10 +131,15 @@ export default async function ReadinessHome({ params }: Props) {
         })}
       </ol>
 
-      <p style={{ marginTop: '1.5rem' }}>
+      <p style={{ marginTop: '1.5rem' }} className="rd-actions">
         <Link className="btn secondary" href={`${base}/report`}>
           View my readiness report
         </Link>
+        {status === 'passed' ? (
+          <Link className="btn" href={`/${locale}/guides/matchmaking`}>
+            Go to matchmaking
+          </Link>
+        ) : null}
       </p>
 
       <section style={{ marginTop: '3rem' }}>

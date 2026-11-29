@@ -37,6 +37,14 @@ export default async function GuidesPage({ params }: Props) {
           </p>
           <span className="rd-feature-cta">{d.guides.readinessCta}</span>
         </Link>
+        <Link className="card issue-card rd-feature" href={`/${locale}/guides/matchmaking`}>
+          <span className="label">{d.guides.matchmakingLabel}</span>
+          <h3>{d.guides.matchmakingTitle}</h3>
+          <p className="muted" style={{ margin: 0 }}>
+            {d.guides.matchmakingBody}
+          </p>
+          <span className="rd-feature-cta">{d.guides.matchmakingCta}</span>
+        </Link>
         {guides.docs.map((g) => (
           <Link key={g.id} className="card issue-card" href={`/${locale}/guides/${g.slug}`}>
             <span className="label">

@@ -4,7 +4,8 @@ import { getCloudflareContext } from '@opennextjs/cloudflare'
 export async function GET(request: Request, { params }: { params: Promise<{ key: string[] }> }) {
   const { key: parts } = await params
   const key = parts.map(decodeURIComponent).join('/')
-  if (!key || key.includes('..')) return new Response('Not found', { status: 404 })
+  // private/ holds ID images for matchmaking checks, served only by a staff route.
+  if (!key || key.includes('..') || /^[\/.]*private\//i.test(key)) return new Response('Not found', { status: 404 })
   const { env } = await getCloudflareContext({ async: true })
 
   // Byte ranges let audio seek. A range outside the file gets 416 with the file's size, as the

@@ -37,6 +37,8 @@ export const ReadinessSettings: GlobalConfig = {
           label: 'I have reviewed the questions, answer key, explanations and views, and I sign them off',
           type: 'checkbox',
           virtual: true,
+          // Payload makes virtual fields read-only in the admin unless this is set.
+          admin: { readOnly: false },
         },
         { name: 'signedOffVersion', type: 'text', admin: { readOnly: true } },
         { name: 'signedOffBy', type: 'relationship', relationTo: 'users', admin: { readOnly: true } },

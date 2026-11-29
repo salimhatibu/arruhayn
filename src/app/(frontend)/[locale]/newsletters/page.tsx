@@ -72,7 +72,7 @@ export default async function NewslettersPage({ params, searchParams }: Props) {
               </section>
             ))
           ) : (
-            <p className="muted">{d.newsletter.none}</p>
+            <p className="empty-state">{d.newsletter.none}</p>
           )}
           <Pager
             locale={locale}

@@ -5,15 +5,13 @@ import { useState } from 'react'
 
 import { ItemField } from '@/components/readiness/ItemField'
 import { post } from '@/components/readiness/post'
-import { sectionById, sectionItems, sectionModule } from '@/matchmaking/bank'
-import type { Gender } from '@/readiness/bank'
-import { checkAnswers, type Answer, type Answers, type Problems } from '@/readiness/rules'
+import type { Answer, Answers, Problems } from '@/readiness/rules'
+import type { ClientItem } from '@/readiness/shared'
+import { FormProgress } from '@/components/readiness/FormProgress'
 
 // One section of the matchmaking profile. Questions shared with readiness arrive filled in.
-export function SectionForm({ sectionId, gender, saved, home, locked }: { sectionId: string; gender: Gender; saved: Answers; home: string; locked: boolean }) {
+export function SectionForm({ sectionId, items, saved, home, locked }: { sectionId: string; items: ClientItem[]; saved: Answers; home: string; locked: boolean }) {
   const router = useRouter()
-  const section = sectionById(sectionId)!
-  const items = sectionItems(section, gender)
   const [answers, setAnswers] = useState<Answers>(saved)
   const [problems, setProblems] = useState<Problems>({})
   const [state, setState] = useState<'idle' | 'saving' | 'saved'>('idle')
@@ -32,16 +30,18 @@ export function SectionForm({ sectionId, gender, saved, home, locked }: { sectio
 
   async function save(done: boolean) {
     setError('')
-    const found = checkAnswers(sectionModule(section, gender), gender, answers)
     setState('saving')
-    const res = await post('/svc/matchmaking/profile', { action: 'save', section: sectionId, answers })
+    const res = await post<{ problems?: Problems }>('/svc/matchmaking/profile', { action: 'save', section: sectionId, answers, check: true })
     if (!res.ok) {
       setState('idle')
       return setError(res.data.error ?? 'Could not save. Please try again.')
     }
     setState('saved')
+    const found = res.data.problems ?? {}
     if (Object.keys(found).length) {
       setProblems(found)
+      const first = Object.keys(found).find((k) => !k.startsWith('_'))
+      if (first) document.getElementById(`item-${first}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
       return setError(`Saved. ${Object.keys(found).length} thing${Object.keys(found).length === 1 ? '' : 's'} still to complete before you can submit. They are marked below.`)
     }
     if (done) {
@@ -52,8 +52,10 @@ export function SectionForm({ sectionId, gender, saved, home, locked }: { sectio
 
   return (
     <fieldset className="stack" style={{ marginTop: '1.5rem', border: 0, padding: 0 }} disabled={locked}>
-      {items.map((item) => (
-        <ItemField key={item.id} item={item} answer={answers[item.id]} problem={problems[item.id]} update={update} />
+      <FormProgress items={items} answers={answers} />
+
+      {items.map((item, i) => (
+        <ItemField key={item.id} number={i + 1} item={item} answer={answers[item.id]} problem={problems[item.id]} update={update} />
       ))}
       {problems._nonNegotiables ? (
         <p className="error" role="alert">

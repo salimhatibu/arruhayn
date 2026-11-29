@@ -87,7 +87,7 @@ export async function LibraryRoom({ locale, selectedId, topic: topicSlug }: { lo
       {recordings.length ? (
         <ListeningRoom recordings={recordings} initialId={selectedId} locale={locale} />
       ) : (
-        <p className="story-deck" style={{ textAlign: 'center' }}>
+        <p className="empty-state">
           {L.none}
         </p>
       )}

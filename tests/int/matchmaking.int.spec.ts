@@ -254,3 +254,22 @@ describe('wali and referrals', () => {
     expect(cleanPeople(good, 'male').guardian.route).toBe('')
   })
 })
+
+describe('what reaches the browser', () => {
+  it('sends questions without the answer key, explanations or scoring', async () => {
+    const { clientItem, MODULES, itemsFor } = await import('@/readiness/bank')
+    const items = MODULES.flatMap((m) => itemsFor(m, 'female')).map(clientItem)
+    const text = JSON.stringify(items)
+    for (const key of ['"answer"', '"partial"', '"explain"', '"dims"', '"gate"', '"flagIf"', '"reflect"', '"viewKey"']) expect(text).not.toContain(key)
+    expect(items.find((i) => i.format === 'knowledge')?.options?.length).toBeGreaterThan(1)
+  })
+
+  it('keeps the answer forms free of the question bank', async () => {
+    const fs = await import('fs')
+    for (const f of ['src/components/readiness/ItemField.tsx', 'src/components/readiness/ModuleForm.tsx', 'src/components/matchmaking/SectionForm.tsx']) {
+      const src = fs.readFileSync(f, 'utf8')
+      expect(src).not.toMatch(/import \{[^}]*\} from '@\/(readiness|matchmaking)\/bank'/)
+      expect(src).not.toMatch(/import \{[^}]*\} from '@\/readiness\/rules'/)
+    }
+  })
+})

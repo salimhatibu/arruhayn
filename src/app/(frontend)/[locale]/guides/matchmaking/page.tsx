@@ -101,9 +101,11 @@ export default async function MatchmakingHome({ params }: Props) {
         <p className="muted">Answers you gave in the readiness programme are already filled in. Check them, and answer the rest.</p>
         <ol className="rd-modules">
           {steps.map((s, i) => (
-            <li key={s.id} className="rd-module">
-              <span className="rd-id">{i + 1}</span>
-              <div>
+            <li key={s.id} className={`rd-module is-${s.todo ? 'open' : 'done'}`}>
+              <span className="rd-module-badge" aria-hidden="true">
+                {s.todo ? i + 1 : '✓'}
+              </span>
+              <div className="rd-module-body">
                 <Link className="title" href={`${base}/profile/${s.id}`}>
                   {s.title}
                 </Link>

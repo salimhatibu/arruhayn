@@ -21,6 +21,7 @@ export async function GET(request: Request) {
       'content-type': object.httpMetadata?.contentType ?? 'image/jpeg',
       'cache-control': 'private, no-store',
       'x-robots-tag': 'noindex',
+      'x-content-type-options': 'nosniff',
       'content-security-policy': "default-src 'none'; img-src 'self'",
     },
   })

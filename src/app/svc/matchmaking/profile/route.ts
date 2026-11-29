@@ -90,14 +90,30 @@ export async function POST(request: Request) {
       const same = old[i] && old[i].name === r.name && old[i].phone === r.phone && old[i].email === r.email
       return { ...r, outcome: same ? old[i].outcome : 'pending', note: same ? old[i].note : null }
     })
-    const guardianChanged = profile.guardian?.name !== people.guardian.name || profile.guardian?.phone !== people.guardian.phone
+    const g = profile.guardian
+    const guardianChanged =
+      (g?.name ?? '') !== people.guardian.name || (g?.phone ?? '') !== people.guardian.phone || (g?.email ?? '') !== people.guardian.email || (g?.route ?? '') !== people.guardian.route
+    const m = profile.masjidContact
+    const masjidChanged = (m?.name ?? '') !== people.masjidContact.name || (m?.phone ?? '') !== people.masjidContact.phone
+    const referralsChanged = referrals.length < old.length || referrals.some((r, i) => r.outcome === 'pending' && old[i] && old[i].outcome !== 'pending')
+    // Someone new must be checked again. A verified profile leaves the pool until they are.
+    const recheck = profile.status !== 'draft' && (guardianChanged || masjidChanged || referralsChanged)
     await setProfileStatus(payload, profile.id, {
       guardian: { ...people.guardian, route: people.guardian.route || null },
       masjidContact: people.masjidContact,
       referrals,
-      ...(guardianChanged ? { verification: { ...profile.verification, guardianOutcome: gender === 'male' && people.guardian.route === 'none' ? 'not-needed' : 'pending' } } : {}),
+      verification: {
+        ...profile.verification,
+        ...(guardianChanged ? { guardianOutcome: gender === 'male' && people.guardian.route === 'none' ? 'not-needed' : 'pending' } : {}),
+        ...(masjidChanged ? { masjidOutcome: 'pending' } : {}),
+      },
+      ...(recheck && (profile.status === 'active' || profile.status === 'paused') ? { status: 'pending' } : {}),
     })
-    return json({ ok: true, problems: peopleProblems(people, gender) })
+    if (recheck && profile.status === 'active') {
+      const { withdrawSuggestionsFor } = await import('@/matchmaking/server')
+      await withdrawSuggestionsFor(payload, [profile.id])
+    }
+    return json({ ok: true, recheck, problems: peopleProblems(people, gender) })
   }
 
   if (action === 'submit') {

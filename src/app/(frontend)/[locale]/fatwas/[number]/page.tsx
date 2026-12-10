@@ -5,8 +5,11 @@ import { cache } from 'react'
 
 import { BookmarkButton } from '@/components/site/BookmarkButton'
 import { FatwaList } from '@/components/site/FatwaList'
+import { FatwaTrust } from '@/components/site/FatwaTrust'
+import { RecommendedBooks } from '@/components/site/RecommendedBooks'
 import { RichText } from '@/components/site/RichText'
 import { ShareButton } from '@/components/site/ShareButton'
+import { ShareCard } from '@/components/site/ShareCard'
 import type { Fatwa, Topic } from '@/payload-types'
 import { t, type Locale } from '@/i18n/dictionary'
 import { formatDate, formatNumber, safeHref, textDir } from '@/lib/format'
@@ -144,6 +147,17 @@ export default async function FatwaPage({ params }: Props) {
               labels={{ save: d.saved.save, saved: d.saved.savedLabel }}
             />
             <ShareButton title={fatwa.title} path={`/${locale}/fatwas/${fatwa.number}`} locale={locale} />
+            <ShareCard
+              locale={locale}
+              card={{
+                number: fatwa.number ?? 0,
+                title: fatwa.title,
+                question: fatwa.question,
+                answer: excerpt(lexicalToText(fatwa.answer as never), 700),
+                scholar: scholar ? `${scholar.honorific ? `${scholar.honorific} ` : ''}${scholar.name}` : null,
+                path: `/${locale}/fatwas/${fatwa.number}`,
+              }}
+            />
           </div>
 
           <section className="question-box" aria-labelledby="q-label">
@@ -169,8 +183,10 @@ export default async function FatwaPage({ params }: Props) {
             />
           </section>
 
+          <FatwaTrust fatwa={fatwa} locale={locale} />
+
           {fatwa.sources?.length || fatwa.originalUrl ? (
-            <section className="sources">
+            <section className="sources" id="sources">
               <h2>{d.sources}</h2>
               <ul>
                 {(fatwa.sources ?? []).map((s) => (
@@ -187,6 +203,8 @@ export default async function FatwaPage({ params }: Props) {
               </ul>
             </section>
           ) : null}
+
+          <RecommendedBooks items={fatwa.books} locale={locale} />
 
           {related.length ? (
             <section className="paper-section">

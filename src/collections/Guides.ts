@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { contentStaff, hiddenUnless, publishedOr } from '@/access/roles'
+import { recommendedBooks } from '@/fields/books'
 
 export const Guides: CollectionConfig = {
   slug: 'guides',
@@ -42,6 +43,7 @@ export const Guides: CollectionConfig = {
         { name: 'fatwa', type: 'relationship', relationTo: 'fatwas', admin: { description: 'Optional: link this step to a fatwa.' } },
       ],
     },
+    recommendedBooks(),
     {
       name: 'status',
       type: 'select',

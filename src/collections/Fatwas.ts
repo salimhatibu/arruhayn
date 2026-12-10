@@ -3,6 +3,9 @@ import type { CollectionConfig } from 'payload'
 import { contentStaff, hiddenUnless, publishedOr } from '@/access/roles'
 import { indexFatwa, removeFromIndex } from '@/lib/search-index'
 
+import { recommendedBooks } from '@/fields/books'
+
+
 export const Fatwas: CollectionConfig = {
   slug: 'fatwas',
   admin: {
@@ -59,6 +62,7 @@ export const Fatwas: CollectionConfig = {
       admin: { description: 'Name of the site that first published it, shown with the link above.' },
     },
     { name: 'related', type: 'relationship', relationTo: 'fatwas', hasMany: true },
+    recommendedBooks(),
     {
       name: 'status',
       type: 'select',
@@ -73,6 +77,19 @@ export const Fatwas: CollectionConfig = {
     },
     { name: 'publishedAt', type: 'date', index: true, admin: { position: 'sidebar', readOnly: true } },
     { name: 'reviewedBy', type: 'relationship', relationTo: 'users', admin: { position: 'sidebar', readOnly: true } },
+    {
+      name: 'lastReviewedAt',
+      label: 'Last reviewed',
+      type: 'date',
+      admin: { position: 'sidebar', readOnly: true, description: 'Shown on the fatwa when it is later than the publishing date.' },
+    },
+    {
+      name: 'markReviewed',
+      label: 'I have checked this answer again and it still stands',
+      type: 'checkbox',
+      virtual: true,
+      admin: { position: 'sidebar', description: 'Records you as the reviewer, with today’s date.' },
+    },
     { name: 'fromQuestion', type: 'relationship', relationTo: 'questions', admin: { position: 'sidebar', readOnly: true } },
   ],
   hooks: {
@@ -94,6 +111,12 @@ export const Fatwas: CollectionConfig = {
           data.reviewedBy = req.user?.id ?? data.reviewedBy
           data.publishedAt = data.publishedAt ?? new Date().toISOString()
         }
+        // A later check of a published answer is recorded with who did it and when.
+        if (data.markReviewed && (data.status ?? originalDoc?.status) === 'published') {
+          data.reviewedBy = req.user?.id ?? data.reviewedBy
+          data.lastReviewedAt = new Date().toISOString()
+        }
+        delete data.markReviewed
         return data
       },
     ],
@@ -110,6 +133,7 @@ export const Fatwas: CollectionConfig = {
             overrideAccess: true,
             req,
           })
+          // The question's own hook emails the asker, if they left an email.
         }
         return doc
       },

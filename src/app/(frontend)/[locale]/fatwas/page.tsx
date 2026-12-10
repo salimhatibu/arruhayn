@@ -11,6 +11,7 @@ import { t, type Locale } from '@/i18n/dictionary'
 import { formatNumber, textDir } from '@/lib/format'
 import { getPayloadClient, getTopics } from '@/lib/payload'
 import { search } from '@/lib/search-index'
+import { pageParam } from '@/lib/staff'
 
 type Props = {
   params: Promise<{ locale: Locale }>
@@ -28,8 +29,9 @@ export default async function FatwasPage({ params, searchParams }: Props) {
   const { locale } = await params
   const sp = await searchParams
   const d = t(locale)
-  const page = Math.max(1, Number(sp.page) || 1)
-  const query = (sp.q ?? '').trim().slice(0, 200)
+  const page = pageParam(sp.page)
+  // A repeated ?q= arrives as an array; only plain text is searched.
+  const query = (typeof sp.q === 'string' ? sp.q : '').trim().slice(0, 200)
   const payload = await getPayloadClient()
   const published = { status: { equals: 'published' } } as const
   const [topics, scholars, all] = await Promise.all([

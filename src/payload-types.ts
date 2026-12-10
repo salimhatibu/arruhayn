@@ -215,9 +215,30 @@ export interface Fatwa {
    */
   publishedBy?: string | null;
   related?: (number | Fatwa)[] | null;
+  /**
+   * Shown at the end as "Books we recommend". Paste the link of a book (…/books/…) or a reading list (…/lists/…) from the bookshop.
+   */
+  books?:
+    | {
+        link: string;
+        /**
+         * Optional: why you recommend it, in a sentence or two.
+         */
+        note?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   status: 'draft' | 'published';
   publishedAt?: string | null;
   reviewedBy?: (number | null) | User;
+  /**
+   * Shown on the fatwa when it is later than the publishing date.
+   */
+  lastReviewedAt?: string | null;
+  /**
+   * Records you as the reviewer, with today’s date.
+   */
+  markReviewed?: boolean | null;
   fromQuestion?: (number | null) | Question;
   updatedAt: string;
   createdAt: string;
@@ -251,6 +272,14 @@ export interface Topic {
 export interface Scholar {
   id: number;
   name: string;
+  /**
+   * Shown before the name, for example Mufti or Shaykh.
+   */
+  honorific?: string | null;
+  /**
+   * One or two lines shown under every fatwa this scholar answers, for example where they studied and what they are licensed to teach (ijazah).
+   */
+  qualifications?: string | null;
   bio?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -315,6 +344,8 @@ export interface Question {
   createDraft?: boolean | null;
   linkedFatwa?: (number | null) | Fatwa;
   answeredAt?: string | null;
+  trackingId?: string | null;
+  answerEmailedAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -499,6 +530,19 @@ export interface Guide {
          * Optional: link this step to a fatwa.
          */
         fatwa?: (number | null) | Fatwa;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Shown at the end as "Books we recommend". Paste the link of a book (…/books/…) or a reading list (…/lists/…) from the bookshop.
+   */
+  books?:
+    | {
+        link: string;
+        /**
+         * Optional: why you recommend it, in a sentence or two.
+         */
+        note?: string | null;
         id?: string | null;
       }[]
     | null;
@@ -1178,9 +1222,18 @@ export interface FatwasSelect<T extends boolean = true> {
   originalUrl?: T;
   publishedBy?: T;
   related?: T;
+  books?:
+    | T
+    | {
+        link?: T;
+        note?: T;
+        id?: T;
+      };
   status?: T;
   publishedAt?: T;
   reviewedBy?: T;
+  lastReviewedAt?: T;
+  markReviewed?: T;
   fromQuestion?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -1205,6 +1258,8 @@ export interface TopicsSelect<T extends boolean = true> {
  */
 export interface ScholarsSelect<T extends boolean = true> {
   name?: T;
+  honorific?: T;
+  qualifications?: T;
   bio?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -1224,6 +1279,8 @@ export interface QuestionsSelect<T extends boolean = true> {
   createDraft?: T;
   linkedFatwa?: T;
   answeredAt?: T;
+  trackingId?: T;
+  answerEmailedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1273,6 +1330,13 @@ export interface GuidesSelect<T extends boolean = true> {
         title?: T;
         body?: T;
         fatwa?: T;
+        id?: T;
+      };
+  books?:
+    | T
+    | {
+        link?: T;
+        note?: T;
         id?: T;
       };
   status?: T;
@@ -1734,6 +1798,19 @@ export interface SiteSetting {
     };
     [k: string]: unknown;
   } | null;
+  /**
+   * Shown at the end of every readiness report as "Books we recommend". Paste the link of a book (…/books/…) or a reading list (…/lists/…) from the bookshop.
+   */
+  readinessBooks?:
+    | {
+        link: string;
+        /**
+         * Optional: why you recommend it, in a sentence or two.
+         */
+        note?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1855,6 +1932,13 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   disclaimer?: T;
   about?: T;
   privacy?: T;
+  readinessBooks?:
+    | T
+    | {
+        link?: T;
+        note?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

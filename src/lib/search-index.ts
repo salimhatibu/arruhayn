@@ -1,7 +1,7 @@
 import { sql } from '@payloadcms/db-d1-sqlite'
 import type { Payload } from 'payload'
 
-import { buildMatchQuery, normalize } from './arabic'
+import { buildMatchQuery, buildSimilarQuery, normalize } from './arabic'
 import { lexicalToText, type LexicalValue } from './lexical'
 
 // Full-text search over fatwas and newsletters, kept in the `search_index` FTS5 table.
@@ -89,9 +89,11 @@ export async function search(
   payload: Payload,
   query: string,
   locale: Locale,
-  opts: { type?: SearchType; limit?: number; offset?: number } = {},
+  opts: { type?: SearchType; limit?: number; offset?: number; loose?: boolean } = {},
 ): Promise<SearchHit[]> {
-  const match = buildMatchQuery(query, await topicSynonyms(payload))
+  const synonyms = await topicSynonyms(payload)
+  // Loose: any of the question's telling words may match, best matches first.
+  const match = opts.loose ? buildSimilarQuery(query, synonyms) : buildMatchQuery(query, synonyms)
   if (!match) return []
   const typeFilter = opts.type ? sql` AND type = ${opts.type}` : sql``
   const rows: { type: SearchType; ref_id: string; snip: string }[] = await db(payload).all(

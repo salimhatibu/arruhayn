@@ -1,5 +1,5 @@
 import { getPayloadClient } from '@/lib/payload'
-import { errorJson, json } from '@/lib/staff'
+import { bodyText, errorJson, json } from '@/lib/staff'
 
 // A listener's question to the teacher during a live class. It goes into Questions, linked to the
 // class: the teacher sees it in the live room, and one left unanswered stays for the reviewers.
@@ -17,8 +17,8 @@ export async function POST(request: Request) {
     question?: string
     locale?: string
   } | null
-  const question = body?.question?.trim().replace(/\s+\n/g, '\n') ?? ''
-  const name = body?.name?.trim().replace(/\s+/g, ' ').slice(0, 60) ?? ''
+  const question = bodyText(body?.question).replace(/\s+\n/g, '\n')
+  const name = bodyText(body?.name).replace(/\s+/g, ' ').slice(0, 60)
   const visitor = typeof body?.visitor === 'string' && /^[\w-]{8,64}$/.test(body.visitor) ? body.visitor : ''
   if (question.length < 5 || question.length > 1000) return errorJson('Write your question in 5 to 1,000 characters.', 400, 'questionShort')
   if (!visitor) return errorJson('Join the class to ask a question.', 403, 'notJoined')

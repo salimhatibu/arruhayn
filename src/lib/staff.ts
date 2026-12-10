@@ -18,3 +18,13 @@ export const errorJson = (error: string, status: number, code?: string) => Respo
 // RealtimeKit lives on Cloudflare's API, which a slow or dropped connection can fail to reach. Its
 // failures are answered with a plain message rather than left to crash the route with an empty 500.
 export const SERVICE_UNREACHABLE = 'The live-class service could not be reached. Check the connection and try again.'
+
+// Text from a JSON body, or '' when the field is missing or not a string. Bodies come from anyone,
+// so a field can be a number, an object or an array.
+export const bodyText = (value: unknown): string => (typeof value === 'string' ? value.trim() : '')
+
+// A page number from the address: a whole number from 1 to 10,000, otherwise 1.
+export const pageParam = (value: unknown): number => {
+  const n = Number(value)
+  return Number.isInteger(n) && n >= 1 ? Math.min(n, 10_000) : 1
+}

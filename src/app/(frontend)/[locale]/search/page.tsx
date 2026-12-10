@@ -12,5 +12,7 @@ export default async function SearchPage({
 }) {
   const { locale } = await params
   const { q } = await searchParams
-  redirect(`/${locale}/fatwas${q ? `?q=${encodeURIComponent(q)}` : ''}`)
+  // Searches use the first few words, so a pasted essay is cut down rather than carried along.
+  const text = typeof q === 'string' ? q.trim().slice(0, 200) : ''
+  redirect(`/${locale}/fatwas${text ? `?q=${encodeURIComponent(text)}` : ''}`)
 }

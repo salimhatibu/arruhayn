@@ -1,13 +1,13 @@
 import { recordJoin } from '@/lib/classes'
 import { getPayloadClient } from '@/lib/payload'
-import { addParticipant, realtimeConfigured } from '@/lib/realtimekit'
-import { errorJson, json, SERVICE_UNREACHABLE } from '@/lib/staff'
+import { addParticipant, realtimeConfigured, RealtimeBusyError } from '@/lib/realtimekit'
+import { bodyText, errorJson, json, SERVICE_UNREACHABLE } from '@/lib/staff'
 import { verifyTurnstile } from '@/lib/turnstile'
 
 // A student joins a live class as a listener. No account is needed, only a display name.
 export async function POST(request: Request) {
   const body = (await request.json().catch((): null => null)) as { classId?: number; name?: string; token?: string; visitor?: string } | null
-  const name = body?.name?.trim().replace(/\s+/g, ' ').slice(0, 60) ?? ''
+  const name = bodyText(body?.name).replace(/\s+/g, ' ').slice(0, 60)
   if (!name) return errorJson('Enter your name to join.', 400)
   if (!realtimeConfigured()) return errorJson('Live classes are not set up yet.', 503, 'notConfigured')
   if (!(await verifyTurnstile(body?.token, request.headers.get('cf-connecting-ip')))) {
@@ -27,6 +27,9 @@ export async function POST(request: Request) {
     authToken = await addParticipant(cls.meetingId, name, 'viewer', `guest-${crypto.randomUUID()}`)
   } catch (err) {
     payload.logger.error(err)
+    if (err instanceof RealtimeBusyError) {
+      return errorJson('A lot of people are joining at once. Wait a few seconds, then press Join again.', 503, 'liveBusy')
+    }
     return errorJson(SERVICE_UNREACHABLE, 502, 'unreachable')
   }
   // The browser keeps a random id so attendance counts it once, however often it reconnects.

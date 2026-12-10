@@ -212,3 +212,38 @@ export function issueEmail({
   ].join('\n')
   return { subject: d.issueSubject(issue, title), html, text }
 }
+
+// To someone who asked a question and gave their email: once when it arrives, with the private
+// link to follow it, and once when it is answered.
+export function questionEmail({
+  locale,
+  kind,
+  question,
+  url,
+}: {
+  locale: Locale
+  kind: 'received' | 'answered'
+  question: string
+  url: string
+}): { subject: string; html: string; text: string } {
+  const d = t(locale).email
+  const align = dir(locale) === 'rtl' ? 'right' : 'left'
+  const heading = kind === 'received' ? d.receivedHeading : d.answeredHeading
+  const body = kind === 'received' ? d.receivedBody : d.answeredBody
+  const label = kind === 'received' ? d.receivedButton : d.answeredButton
+  const quoted = question.length > 400 ? `${question.slice(0, 400)}…` : question
+  const html = layout({
+    locale,
+    title: heading,
+    body: [
+      paragraph(d.greeting(), align),
+      paragraph(body, align),
+      `<blockquote style="margin:16px 0;padding:10px 16px;border-${align}:3px solid ${RULE};font-family:${SERIF};font-size:16px;line-height:1.6;color:${MUTED};text-align:${align}" dir="auto">${escape(quoted)}</blockquote>`,
+      button(url, label),
+      `<p style="margin:14px 0 0;font-family:${SANS};font-size:13px;line-height:1.7;color:${MUTED};text-align:${align}">${escape(d.linkFallback)}<br /><a href="${escape(url)}" style="color:${WINE};word-break:break-all">${escape(url)}</a></p>`,
+    ].join(''),
+    footer: escape(d.questionWhy),
+  })
+  const text = [d.greeting(), '', body, '', `“${quoted}”`, '', `${label}: ${url}`, '', d.questionWhy].join('\n')
+  return { subject: kind === 'received' ? d.receivedSubject : d.answeredSubject, html, text }
+}

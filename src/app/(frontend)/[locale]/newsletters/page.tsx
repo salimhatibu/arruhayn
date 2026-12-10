@@ -7,6 +7,7 @@ import { SubscribeForm } from '@/components/site/SubscribeForm'
 import { t, type Locale } from '@/i18n/dictionary'
 import { formatDate, formatNumber } from '@/lib/format'
 import { getPayloadClient } from '@/lib/payload'
+import { pageParam } from '@/lib/staff'
 import { turnstileSiteKey } from '@/lib/turnstile'
 
 type Props = { params: Promise<{ locale: Locale }>; searchParams: Promise<{ page?: string; status?: string }> }
@@ -20,7 +21,7 @@ export default async function NewslettersPage({ params, searchParams }: Props) {
   const { locale } = await params
   const sp = await searchParams
   const d = t(locale)
-  const page = Math.max(1, Number(sp.page) || 1)
+  const page = pageParam(sp.page)
   const payload = await getPayloadClient()
   const issues = await payload.find({
     collection: 'newsletters',

@@ -34,7 +34,7 @@ export default async function CalendarPage({ params, searchParams }: Props) {
   const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0))
   const gridStart = addDays(first, -first.getUTCDay())
   const gridEnd = addDays(last, 6 - last.getUTCDay())
-  const show = new Set(sp.show ? sp.show.split(',') : SHOW)
+  const show = new Set(typeof sp.show === 'string' && sp.show ? sp.show.split(',') : SHOW)
 
   const [classes, custom] = await Promise.all([
     getClassesBetween(gridStart, addDays(gridEnd, 1), locale),

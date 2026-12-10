@@ -3,7 +3,9 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 
 import { ReadinessShell } from '@/components/readiness/Shell'
+import { RecommendedBooks } from '@/components/site/RecommendedBooks'
 import type { Locale } from '@/i18n/dictionary'
+import { getPayloadClient } from '@/lib/payload'
 import { DIMENSIONS, pick, READINGS, type Dimension } from '@/readiness/bank'
 import { readinessContext } from '@/readiness/page-data'
 import { dimensionScores, eligibility, gateResults, PASS_DEFAULTS, type GateStatus } from '@/readiness/rules'
@@ -30,6 +32,7 @@ export default async function ReadinessReport({ params }: Props) {
   if (!ctx.started || !ctx.gender) redirect(`${base}/start`)
   const gender = ctx.gender
   const m = ctx.member
+  const settings = await (await getPayloadClient()).findGlobal({ slug: 'site-settings', locale, depth: 0 })
 
   const views = ctx.rules.views ?? {}
   const scores = dimensionScores(gender, ctx.states, views)
@@ -150,6 +153,8 @@ export default async function ReadinessReport({ params }: Props) {
       {canRetake(m) ? (
         <p className="muted">You can now redo any module. Open it from your programme and choose “Redo this module”.</p>
       ) : null}
+
+      <RecommendedBooks items={settings.readinessBooks} locale={locale} />
 
       <p style={{ marginTop: '2rem' }}>
         <Link href={base}>Back to your programme</Link>

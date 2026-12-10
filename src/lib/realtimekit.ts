@@ -13,20 +13,43 @@ function config(): Rtk | null {
 export const realtimeConfigured = () => config() !== null
 
 function request(c: Rtk, path: string, method: string, body?: unknown) {
-  return fetch(`https://api.cloudflare.com/client/v4/accounts/${c.accountId}/realtime/kit/${c.appId}${path}`, {
+  // RTK_API_URL points the site at a stand-in for local load tests; production leaves it unset.
+  const base = process.env.RTK_API_URL || 'https://api.cloudflare.com/client/v4'
+  return fetch(`${base}/accounts/${c.accountId}/realtime/kit/${c.appId}${path}`, {
     method,
     headers: { authorization: `Bearer ${c.token}`, 'content-type': 'application/json' },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   })
 }
 
+// RealtimeKit refused because too many calls came at once, or failed for a moment. Worth a retry.
+export class RealtimeBusyError extends Error {}
+
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
 async function call<T>(path: string, body?: unknown): Promise<T> {
   const c = config()
   if (!c) throw new Error('Live classes are not configured.')
-  const res = await request(c, path, body === undefined ? 'GET' : 'POST', body)
-  const json = (await res.json().catch(() => ({}))) as { data?: T; success?: boolean; errors?: unknown }
-  if (!res.ok || !json.data) throw new Error(`RealtimeKit request failed (${res.status}): ${JSON.stringify(json.errors ?? json)}`)
-  return json.data
+  // When a whole class joins at once, RealtimeKit can turn some calls away for a moment (429) or
+  // stumble (5xx). A few quick retries, spread out so they do not all come back together, see
+  // nearly everyone through without them having to press Join again.
+  const waits = [0, 400, 1200, 2500]
+  let last = ''
+  for (const wait of waits) {
+    if (wait) await pause(wait + Math.random() * wait)
+    let res: Response
+    try {
+      res = await request(c, path, body === undefined ? 'GET' : 'POST', body)
+    } catch (err) {
+      last = String(err)
+      continue
+    }
+    const json = (await res.json().catch(() => ({}))) as { data?: T; success?: boolean; errors?: unknown }
+    if (res.ok && json.data) return json.data
+    last = `RealtimeKit request failed (${res.status}): ${JSON.stringify(json.errors ?? json).slice(0, 300)}`
+    if (res.status !== 429 && res.status < 500) throw new Error(last)
+  }
+  throw new RealtimeBusyError(last)
 }
 
 export const presetNames = () => ({

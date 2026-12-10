@@ -37,7 +37,15 @@ export default async function ScholarPage({ params, searchParams }: Props) {
   })
   return (
     <div className="wrap reading">
-      <h1>{scholar.name}</h1>
+      <h1>
+        {scholar.honorific ? `${scholar.honorific} ` : ''}
+        {scholar.name}
+      </h1>
+      {scholar.qualifications ? (
+        <p className="byline">
+          <span>{scholar.qualifications}</span>
+        </p>
+      ) : null}
       {scholar.bio ? (
         <div className="prose" style={{ fontSize: '1.1rem' }}>
           {scholar.bio.split(/\n{2,}/).map((p, i) => (

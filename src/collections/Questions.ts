@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { contentStaff, hiddenUnless } from '@/access/roles'
+import { sendQuestionAnswered } from '@/lib/questions'
 
 // Questions sent through the public "ask a question" form, or asked during a live class. They are
 // private: only admins and reviewers can read them (a class's teacher sees that class's questions
@@ -70,6 +71,10 @@ export const Questions: CollectionConfig = {
     },
     { name: 'linkedFatwa', type: 'relationship', relationTo: 'fatwas', admin: { position: 'sidebar', readOnly: true } },
     { name: 'answeredAt', type: 'date', index: true, admin: { position: 'sidebar', readOnly: true } },
+    // The private link the asker follows their question with: /ask/track/<trackingId>.
+    { name: 'trackingId', type: 'text', unique: true, index: true, admin: { hidden: true } },
+    // When the asker was emailed that their question was answered, so it is only sent once.
+    { name: 'answerEmailedAt', type: 'date', admin: { hidden: true } },
   ],
   hooks: {
     beforeChange: [
@@ -82,6 +87,13 @@ export const Questions: CollectionConfig = {
       },
     ],
     afterChange: [
+      // Marked answered by hand (for example, answered privately): tell the asker if they gave an email.
+      async ({ doc, previousDoc, req, operation }) => {
+        if (operation === 'update' && doc.status === 'answered' && previousDoc?.status !== 'answered' && !doc.answerEmailedAt) {
+          await sendQuestionAnswered(req.payload, doc.id, req)
+        }
+        return doc
+      },
       async ({ doc, data, req, operation }) => {
         if (operation !== 'update' || !data?.createDraft || doc.linkedFatwa) return doc
         const locale = doc.language === 'ar' ? 'ar' : 'en'

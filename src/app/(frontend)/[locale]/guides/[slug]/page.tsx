@@ -5,6 +5,7 @@ import { cache } from 'react'
 
 import { BookmarkButton } from '@/components/site/BookmarkButton'
 import { Checklist } from '@/components/site/Checklist'
+import { RecommendedBooks } from '@/components/site/RecommendedBooks'
 import { RichText } from '@/components/site/RichText'
 import { ShareButton } from '@/components/site/ShareButton'
 import { t, type Locale } from '@/i18n/dictionary'
@@ -70,6 +71,7 @@ export default async function GuidePage({ params, searchParams }: Props) {
           items={steps.map((s) => ({ id: s.id ?? s.title, title: s.title }))}
           locale={locale}
         />
+        <RecommendedBooks items={guide.books} locale={locale} />
       </article>
     )
   }
@@ -114,6 +116,7 @@ export default async function GuidePage({ params, searchParams }: Props) {
             </li>
           ))}
         </ol>
+        <RecommendedBooks items={guide.books} locale={locale} />
       </article>
     )
   }
@@ -128,6 +131,7 @@ export default async function GuidePage({ params, searchParams }: Props) {
           {fatwaLink(s)}
         </section>
       ))}
+      <RecommendedBooks items={guide.books} locale={locale} />
     </article>
   )
 }

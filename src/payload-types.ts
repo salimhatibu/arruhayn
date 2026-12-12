@@ -205,6 +205,11 @@ export interface Fatwa {
         id?: string | null;
       }[]
     | null;
+  /**
+   * The language the fatwa is written in. A fatwa with no translation shows in this language on both versions of the site.
+   */
+  language?: ('en' | 'ar') | null;
+  importKey?: string | null;
   translatedBy?: string | null;
   /**
    * Link to the original fatwa, if it was published elsewhere.
@@ -253,6 +258,10 @@ export interface Topic {
   id: number;
   name: string;
   slug: string;
+  /**
+   * The wider category this belongs to, for example Prayer inside Fiqh. Empty for a main category.
+   */
+  parent?: (number | null) | Topic;
   description?: string | null;
   order?: number | null;
   /**
@@ -1218,6 +1227,8 @@ export interface FatwasSelect<T extends boolean = true> {
         url?: T;
         id?: T;
       };
+  language?: T;
+  importKey?: T;
   translatedBy?: T;
   originalUrl?: T;
   publishedBy?: T;
@@ -1245,6 +1256,7 @@ export interface FatwasSelect<T extends boolean = true> {
 export interface TopicsSelect<T extends boolean = true> {
   name?: T;
   slug?: T;
+  parent?: T;
   description?: T;
   order?: T;
   searchWords?: T;

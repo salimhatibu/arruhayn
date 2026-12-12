@@ -1,5 +1,9 @@
 /* Arruhayn: light theme. Colours come from the الرُّحَين logo; the layout follows a library
    pattern of a dark masthead and hero over calm, light reading sections. */
+/* The serif font has no ʿ or ʾ (as in Ibn ʿUthaymin); borrowing them from the Arabic font left a wide gap,
+   so they come from a Latin system serif instead. */
+@font-face { font-family: 'Ayn mark'; src: local('Georgia'), local('Noto Serif'), local('DejaVu Serif'), local('Times New Roman'); unicode-range: U+02BE-02BF; }
+
 :root {
   color-scheme: light;
   --night: #24130f;
@@ -39,7 +43,7 @@
   --shadow-sm: 0 1px 2px rgb(36 18 31 / 0.05), 0 2px 8px rgb(36 18 31 / 0.04);
   --shadow-md: 0 2px 6px rgb(36 18 31 / 0.06), 0 18px 40px -12px rgb(36 18 31 / 0.18);
   --font-ui: var(--font-plex), var(--font-plex-ar), system-ui, sans-serif;
-  --font-serif: var(--font-crimson), var(--font-amiri), Georgia, serif;
+  --font-serif: var(--font-crimson), 'Ayn mark', var(--font-amiri), Georgia, serif;
   --font-ar: var(--font-amiri), var(--font-plex-ar), serif;
   --font-quran: var(--font-amiri-quran), var(--font-amiri), serif;
   --mono: var(--font-mono), ui-monospace, monospace;
@@ -336,6 +340,21 @@ label { display: block; font-weight: 500; margin-bottom: 0.35rem; color: var(--i
 .filters a[aria-current='true'] { color: var(--magenta); font-weight: 600; }
 .filters h2 { font-family: var(--font-ui); font-size: 0.95rem !important; font-weight: 600; letter-spacing: 0; }
 @media (max-width: 900px) { .filters { position: static; } }
+/* Fatwa categories: main sections, the sections inside them, and their topics. */
+.filters { max-height: calc(100vh - 120px); overflow-y: auto; overscroll-behavior: contain; padding-inline-end: 0.4rem; }
+.filters .topic-depth-0 { font-weight: 600; color: var(--ink); margin-top: 0.35rem; }
+.filters .topic-depth-1 { padding-inline-start: 0.9rem; font-size: 0.92rem; }
+.filters .topic-depth-2 { padding-inline-start: 1.8rem; font-size: 0.88rem; border-bottom-style: dotted; }
+.filters .topic-depth-1:hover { padding-inline-start: 1.2rem; }
+.filters .topic-depth-2:hover { padding-inline-start: 2.1rem; }
+@media (max-width: 900px) { .filters { max-height: none; overflow: visible; } }
+.topic-trail { display: flex; flex-wrap: wrap; gap: 0.35rem; font-size: 0.85rem; margin-bottom: 0.4rem; }
+.topic-trail a { color: var(--ink-2); text-decoration: none; }
+.topic-trail a:hover { color: var(--rust); }
+.topic-trail a + a::before { content: '›'; margin-inline-end: 0.35rem; color: var(--ink-3, var(--ink-2)); }
+[dir='rtl'] .topic-trail a + a::before { content: '‹'; }
+.topic-sections { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.5rem; }
+.topic-sections .count { opacity: 0.65; font-size: 0.8em; margin-inline-start: 0.2rem; }
 
 .pager { display: flex; gap: 1rem; align-items: center; justify-content: space-between; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
 
@@ -1158,3 +1177,81 @@ a.boxed:hover { background: var(--rust); color: #fff; }
 .rec-title { display: block; font-family: var(--font-serif); font-size: 1.2rem; font-weight: 600; line-height: 1.25; color: var(--ink); }
 .rec-book p { margin: 0.25rem 0; }
 .rec-note { font-size: 0.95rem; color: var(--ink-2); }
+
+/* Who the scholars are */
+.scholar-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.5rem 2.5rem; }
+.scholar-card { border-top: 2px solid var(--ink); padding-top: 0.9rem; }
+.scholar-card h2 { font-size: 1.35rem; margin: 0 0 0.35rem; }
+.scholar-card h2 a { color: var(--ink); text-decoration: none; }
+.scholar-card h2 a:hover { color: var(--rust); }
+.scholar-card p { margin: 0.4rem 0 0; color: var(--ink-2); line-height: 1.55; }
+.scholar-card .muted { font-style: italic; opacity: 0.7; }
+
+/* Arabic passages shown as cut from the printed page */
+.prose img.book-scan { display: block; margin: 0.8rem auto; max-width: 100%; height: auto; mix-blend-mode: multiply; }
+
+/* ───────── Using the width of tablets and computers ─────────
+   Reading pages widen with the screen, and lists and cards run in columns instead of one long strip.
+   Running text keeps a readable line length; on phones spacing tightens so there is less to scroll. */
+@media (min-width: 900px) {
+  :root { --reading: 80ch; }
+  .wrap.reading { max-width: min(var(--wrap), 1400px); }
+  .wrap.reading > .prose { max-width: 84ch; }
+  /* Lists of fatwas, news and guides on reading pages: two columns, three on wide screens. */
+  .wrap.reading > .story-list, .scholar-grid.no-bio .story-list,
+  .wrap.reading > .list, .wrap.reading > .stack:has(> .card) {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem 2.5rem;
+  }
+  .wrap.reading > .stack:has(> .card) > * + * { margin-top: 0; }
+  .wrap.reading > .story-list > .story, .scholar-grid.no-bio .story-list > .story { padding-top: 1.6rem; }
+  .wrap.reading > .story-list > .story:nth-child(-n + 2), .scholar-grid.no-bio .story-list > .story:nth-child(-n + 2) { padding-top: 0; }
+  .wrap.reading > .story-list > .story:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
+  .wrap.reading > .list > li:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
+  .article-grid > div { max-width: 60rem; }
+  .prose { font-size: 1.2rem; }
+}
+@media (min-width: 1500px) {
+  .wrap.reading > .story-list, .scholar-grid.no-bio .story-list,
+  .wrap.reading > .stack:has(> .card) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .wrap.reading > .story-list > .story:nth-child(-n + 3), .scholar-grid.no-bio .story-list > .story:nth-child(-n + 3) { padding-top: 0; }
+  .layout-side > div > .story-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .layout-side > div > .story-list > .story { padding-inline: 1.5rem !important; border-inline-end: 1px solid var(--line-strong); }
+  .layout-side > div > .story-list > .story:nth-child(3n + 1) { padding-inline-start: 0 !important; }
+  .layout-side > div > .story-list > .story:nth-child(3n) { padding-inline-end: 0 !important; border-inline-end: 0; }
+  .layout-side > div > .story-list > .story:nth-child(-n + 3) { padding-top: 0; }
+}
+
+/* Scholar page: biography beside the scholar's fatwas. */
+.scholar-bio { font-size: 1.12rem; }
+.scholar-fatwas h2 { margin-top: 2rem; }
+@media (min-width: 1100px) {
+  .scholar-grid:not(.no-bio) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 420px); gap: clamp(2.5rem, 4vw, 4.5rem); align-items: start; }
+  .scholar-grid:not(.no-bio) .scholar-fatwas { position: sticky; top: 96px; max-height: calc(100vh - 120px); overflow-y: auto; overscroll-behavior: contain; padding-inline: 2rem 0.5rem; border-inline-start: 1px solid var(--line-strong); }
+  .scholar-grid:not(.no-bio) .scholar-fatwas h2 { margin-top: 0; font-size: 1.25rem; }
+  .scholar-grid:not(.no-bio) .story-deck, .scholar-grid:not(.no-bio) .byline-mono { display: none; }
+  .scholar-grid:not(.no-bio) .story-title { font-size: 1.1rem; }
+  .scholar-grid:not(.no-bio) .story-list > .story { padding-block: 0.9rem; }
+  .scholar-bio { max-width: 88ch; }
+}
+
+/* Phones: less padding and smaller running text, so more fits on each screen. */
+@media (max-width: 700px) {
+  main > .wrap:first-child, main > article.wrap:first-child { padding-block: 1.75rem 3rem; }
+  .prose { font-size: 1.08rem; line-height: 1.6; }
+  .story-list > .story { padding-block: 1.05rem; }
+  .story-title { font-size: 1.22rem; }
+  .story-deck { font-size: 1rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .byline { margin-block: 0.9rem 1.4rem; padding-block: 0.6rem; }
+  h1 { margin-bottom: 0.6rem; }
+}
+
+/* The live room's "ask a question" box shares the question-box name; on a fatwa the question uses the full
+   width of the article column, so wide screens show it in fewer lines. */
+.article-grid .question-box { width: auto; display: block; padding: 1.5rem 1.75rem; box-shadow: none; border-radius: 0; }
+.article-grid .question-box .label { margin-bottom: 0.5rem; }
+/* Question and answer text run to the edge of their column instead of the narrower reading measure. */
+.article-grid .question-box .prose, .article-grid section > .prose { max-width: none; }
+
+/* An ayah quoted in a fatwa, as text from quran.com. */
+.prose .ayah { font-family: var(--font-quran); font-size: 1.45em; line-height: 2.1; text-align: center; color: var(--ink); margin: 0.6em 0 0.8em; }
+.prose .ayah .ayah-ref { font-family: var(--font-ui); font-size: 0.5em; color: var(--muted); white-space: nowrap; direction: ltr; unicode-bidi: isolate; }

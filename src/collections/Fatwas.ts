@@ -54,6 +54,25 @@ export const Fatwas: CollectionConfig = {
         { name: 'url', type: 'text' },
       ],
     },
+    {
+      name: 'language',
+      type: 'select',
+      options: [
+        { label: 'English', value: 'en' },
+        { label: 'Arabic', value: 'ar' },
+      ],
+      admin: {
+        position: 'sidebar',
+        description: 'The language the fatwa is written in. A fatwa with no translation shows in this language on both versions of the site.',
+      },
+    },
+    {
+      name: 'importKey',
+      type: 'text',
+      unique: true,
+      index: true,
+      admin: { hidden: true },
+    },
     { name: 'translatedBy', type: 'text', localized: true },
     { name: 'originalUrl', type: 'text', admin: { description: 'Link to the original fatwa, if it was published elsewhere.' } },
     {

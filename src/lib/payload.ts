@@ -15,7 +15,7 @@ export const getMonthOverrides = cache(async (): Promise<MonthStart[]> => {
 
 export const getTopics = cache(async (locale: 'en' | 'ar') => {
   const payload = await getPayloadClient()
-  const res = await payload.find({ collection: 'topics', locale, limit: 100, depth: 0, sort: 'order' })
+  const res = await payload.find({ collection: 'topics', locale, limit: 1000, depth: 0, sort: 'order' })
   return res.docs
 })
 

@@ -10,6 +10,7 @@ import * as migration_20261127_193943_live_questions from './20261127_193943_liv
 import * as migration_20261128_213606_readiness from './20261128_213606_readiness';
 import * as migration_20261129_060940_matchmaking from './20261129_060940_matchmaking';
 import * as migration_20261210_071017_trust_questions_books from './20261210_071017_trust_questions_books';
+import * as migration_20261212_162929_fatwa_library from './20261212_162929_fatwa_library';
 
 export const migrations = [
   {
@@ -70,6 +71,11 @@ export const migrations = [
   {
     up: migration_20261210_071017_trust_questions_books.up,
     down: migration_20261210_071017_trust_questions_books.down,
-    name: '20261210_071017_trust_questions_books'
+    name: '20261210_071017_trust_questions_books',
+  },
+  {
+    up: migration_20261212_162929_fatwa_library.up,
+    down: migration_20261212_162929_fatwa_library.down,
+    name: '20261212_162929_fatwa_library'
   },
 ];

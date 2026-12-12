@@ -11,6 +11,7 @@ import { GlossaryTerm } from './GlossaryTerm'
 
 type Node = {
   type?: string
+  ayah?: string // a quoted ayah's verse key, e.g. "59:7"
   text?: string
   format?: number | string
   tag?: string
@@ -18,7 +19,7 @@ type Node = {
   children?: Node[]
   fields?: { url?: string; newTab?: boolean }
   url?: string
-  value?: { url?: string; alt?: string } | number
+  value?: { url?: string; alt?: string; width?: number | null; height?: number | null } | number
 }
 
 type Term = { pattern: string; term: string; definition: string; id: number }
@@ -95,6 +96,13 @@ export function RichText({
       case 'linebreak':
         return <br key={key} />
       case 'paragraph':
+        // An ayah quoted in a fatwa, with its sura and verse.
+        if (node.ayah)
+          return (
+            <p key={key} className="ayah" dir="rtl" lang="ar">
+              {kids()} <span className="ayah-ref">[{node.ayah.replace(/,/g, ', ')}]</span>
+            </p>
+          )
         return <p key={key}>{kids()}</p>
       case 'heading': {
         const Tag = (['h2', 'h3', 'h4'].includes(node.tag ?? '') ? node.tag : 'h3') as 'h2' | 'h3' | 'h4'
@@ -122,7 +130,20 @@ export function RichText({
       case 'upload': {
         const media = typeof node.value === 'object' ? node.value : undefined
         // eslint-disable-next-line @next/next/no-img-element
-        return media?.url ? <img key={key} src={media.url} alt={media.alt ?? ''} loading="lazy" /> : null
+        if (!media?.url) return null
+        // Passages cut from a book page are made at twice screen resolution; they show a little larger than printed, to match the text.
+        const fromBook = /\/media\/book-/.test(media.url) && media.width
+        return (
+          <img
+            key={key}
+            src={media.url}
+            alt={media.alt ?? ''}
+            loading="lazy"
+            className={fromBook ? 'book-scan' : undefined}
+            width={fromBook ? Math.round(media.width! / 1.6) : undefined}
+            height={fromBook && media.height ? Math.round(media.height / 1.6) : undefined}
+          />
+        )
       }
       default:
         return node.children ? <span key={key}>{kids()}</span> : null

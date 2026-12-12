@@ -46,23 +46,28 @@ export default async function ScholarPage({ params, searchParams }: Props) {
           <span>{scholar.qualifications}</span>
         </p>
       ) : null}
-      {scholar.bio ? (
-        <div className="prose" style={{ fontSize: '1.1rem' }}>
-          {scholar.bio.split(/\n{2,}/).map((p, i) => (
-            <p key={i}>{p}</p>
-          ))}
-        </div>
-      ) : null}
-      <h2>
-        {d.fatwasBy} {scholar.name}
-      </h2>
-      <FatwaList fatwas={fatwas.docs} locale={locale} />
-      <Pager
-        locale={locale}
-        page={fatwas.page ?? 1}
-        totalPages={fatwas.totalPages}
-        makeHref={(p) => `/${locale}/scholars/${scholar.id}${p > 1 ? `?page=${p}` : ''}`}
-      />
+      {/* On wide screens the biography and the scholar's fatwas sit side by side. */}
+      <div className={scholar.bio ? 'scholar-grid' : 'scholar-grid no-bio'}>
+        {scholar.bio ? (
+          <div className="prose scholar-bio">
+            {scholar.bio.split(/\n{2,}/).map((p, i) => (
+              <p key={i}>{p}</p>
+            ))}
+          </div>
+        ) : null}
+        <section className="scholar-fatwas">
+          <h2>
+            {d.fatwasBy} {scholar.name}
+          </h2>
+          <FatwaList fatwas={fatwas.docs} locale={locale} />
+          <Pager
+            locale={locale}
+            page={fatwas.page ?? 1}
+            totalPages={fatwas.totalPages}
+            makeHref={(p) => `/${locale}/scholars/${scholar.id}${p > 1 ? `?page=${p}` : ''}`}
+          />
+        </section>
+      </div>
     </div>
   )
 }

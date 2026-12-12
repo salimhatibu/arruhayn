@@ -70,7 +70,7 @@ export async function indexNewsletter(payload: Payload, id: number | string) {
 
 // Maps each topic search word to the other words of the same topic, so "dowry" also finds "mahr".
 export async function topicSynonyms(payload: Payload): Promise<Map<string, string[]>> {
-  const topics = await payload.find({ collection: 'topics', limit: 100, depth: 0, locale: 'all' })
+  const topics = await payload.find({ collection: 'topics', limit: 1000, depth: 0, locale: 'all' })
   const map = new Map<string, string[]>()
   for (const t of topics.docs) {
     const names = Object.values((t.name ?? {}) as Record<string, string>)

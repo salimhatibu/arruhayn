@@ -14,7 +14,8 @@ import { fastNotice } from '@/lib/fasting'
 import { formatDate, formatNumber, textDir } from '@/lib/format'
 import { formatGregorian, formatHijri, toHijri, utcDay } from '@/lib/hijri'
 import { excerpt } from '@/lib/lexical'
-import { getMonthOverrides, getPayloadClient, getTopics } from '@/lib/payload'
+import { getMonthOverrides, getPayloadClient } from '@/lib/payload'
+import { getTopicTree } from '@/lib/topics'
 import { turnstileSiteKey } from '@/lib/turnstile'
 
 // A hand-drawn loop around the hero's accent word, drawn in when the page loads.
@@ -102,7 +103,7 @@ export default async function Home({ params }: { params: Promise<{ locale: Local
   const d = t(locale)
   const payload = await getPayloadClient()
   const published = { status: { equals: 'published' } } as const
-  const [news, newsletters, fatwas, allTopics, topics, classes, overrides] = await Promise.all([
+  const [news, newsletters, fatwas, tree, classes, overrides] = await Promise.all([
     payload.find({
       collection: 'news',
       locale,
@@ -127,14 +128,7 @@ export default async function Home({ params }: { params: Promise<{ locale: Local
       limit: 15,
       depth: 1,
     }),
-    payload.find({
-      collection: 'fatwas',
-      where: published,
-      pagination: false,
-      depth: 0,
-      select: { topics: true },
-    }),
-    getTopics(locale),
+    getTopicTree(locale),
     payload.find({
       collection: 'classes',
       locale,
@@ -154,18 +148,17 @@ export default async function Home({ params }: { params: Promise<{ locale: Local
   const today = utcDay(new Date())
   const hijri = toHijri(today, overrides)
   const fast = fastNotice(today, overrides)
-  const counts = new Map<number, number>()
-  for (const f of allTopics.docs) {
-    for (const tp of f.topics ?? []) {
-      const id = typeof tp === 'object' ? tp.id : tp
-      counts.set(id, (counts.get(id) ?? 0) + 1)
-    }
-  }
+  // The categories people browse by: the sections of Fiqh (Prayer, Marriage...) alongside the other
+  // main sections (Aqeedah, Hadith...), busiest first.
+  const topics = tree.roots
+    .flatMap((r) => (r.slug === 'fiqh' ? r.children : [r]))
+    .filter((tp) => tp.count > 0)
+    .sort((a, b) => b.count - a.count)
   const [lead, ...rest] = fatwas.docs
   const side = rest.slice(0, 2)
   const edition = rest.slice(2, 8)
   const more = rest.slice(8, 14)
-  const total = allTopics.docs.length
+  const total = tree.total
 
   const fatwaStories = more.map((f, i) => {
     const topic = fatwaTopics(f)[0]
@@ -395,7 +388,7 @@ export default async function Home({ params }: { params: Promise<{ locale: Local
                 <li key={tp.id}>
                   <Link href={`/${locale}/fatwas?topic=${tp.slug}`}>
                     <span>{tp.name}</span>
-                    <span className="count">{formatNumber(counts.get(tp.id) ?? 0, locale)}</span>
+                    <span className="count">{formatNumber(tp.count, locale)}</span>
                   </Link>
                 </li>
               ))}

@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { adminOnly, hasRole, hiddenUnless, ROLES } from '@/access/roles'
+import { accessEnabled } from '@/auth/access-config'
 import { cloudflareAccess } from '@/auth/cloudflare-access'
 
 export const Users: CollectionConfig = {
@@ -12,9 +13,12 @@ export const Users: CollectionConfig = {
     hidden: hiddenUnless('admin'),
     group: 'Settings',
   },
-  // Staff sign in with email and password. Cloudflare Access can also sign them in once it is set
-  // up on the admin domain (it does nothing until ACCESS_TEAM_DOMAIN and ACCESS_AUD are set).
+  // Staff sign in through Cloudflare Access on the admin domain once ACCESS_TEAM_DOMAIN and ACCESS_AUD
+  // are set, and email-and-password sign-in is then switched off. Without them (local development,
+  // or before Access is set up) staff use their email and password. The password fields stay in the
+  // database either way, so switching does not need a migration.
   auth: {
+    disableLocalStrategy: accessEnabled() ? { enableFields: true } : undefined,
     tokenExpiration: 60 * 60 * 12,
     maxLoginAttempts: 5,
     lockTime: 15 * 60 * 1000,

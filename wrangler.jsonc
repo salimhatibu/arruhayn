@@ -62,7 +62,9 @@
     },
     "admin": {
       "name": "arruhayn-admin",
-      "workers_dev": true,
+      // Cloudflare Access guards admin.arruhayn.org and is the only way in, so the workers.dev
+      // address, which Access does not cover, is off.
+      "workers_dev": false,
       "preview_urls": false,
       "routes": [{ "pattern": "admin.arruhayn.org", "custom_domain": true }],
       // Scheduled newsletters and clean-up (see worker.ts and /svc/staff/jobs).
@@ -71,6 +73,10 @@
         "SITE_MODE": "admin",
         "PUBLIC_URL": "https://arruhayn.org",
         "ADMIN_URL": "https://admin.arruhayn.org",
+        // The Access application in front of admin.arruhayn.org (not secrets: Access puts them in
+        // every token it signs).
+        "ACCESS_TEAM_DOMAIN": "salimhatibu786.cloudflareaccess.com",
+        "ACCESS_AUD": "d71291fa39a57134b65562a2fd32186cc0f5262143c08d0811eb46c7ab55236a",
         "TURNSTILE_SITE_KEY": "1x00000000000000000000AA",
         "RTK_HOST_PRESET": "webinar_presenter",
         "RTK_VIEWER_PRESET": "webinar_viewer",

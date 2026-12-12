@@ -5,8 +5,8 @@ The code, databases, storage bucket, and both Workers are already created.
 
 | Worker | Address | Purpose |
 | --- | --- | --- |
-| `arruhayn` | https://arruhayn.salimhatibu786.workers.dev | Public site |
-| `arruhayn-admin` | https://arruhayn-admin.salimhatibu786.workers.dev | Staff admin, teacher live room, scheduled jobs |
+| `arruhayn` | https://arruhayn.org | Public site |
+| `arruhayn-admin` | https://admin.arruhayn.org | Staff admin, teacher live room, scheduled jobs |
 
 Both use the D1 database `arruhayn-db` and the R2 bucket `arruhayn-media`. Local development uses
 `arruhayn-db-dev` (a local copy).
@@ -21,7 +21,7 @@ and again with `--env public` where the table says both.
 
 ## 1. Staff sign-in
 
-Staff sign in at https://arruhayn-admin.salimhatibu786.workers.dev/admin with an email and password.
+Staff sign in at https://admin.arruhayn.org/admin with an email and password.
 After five wrong attempts an account locks for 15 minutes. Cloudflare Access is optional for now;
 add it once the site has its own domain (see section 7).
 
@@ -180,8 +180,8 @@ hour.
 
 ## 5. Turnstile (bot checks on public forms)
 
-A Turnstile widget for the workers.dev hostnames has already been created and its keys set. If you
-add a domain, add it to the widget under **Turnstile → arruhayn → Hostname management**.
+A Turnstile widget for arruhayn.org, www.arruhayn.org and the old workers.dev address has already
+been created and its keys set. If you add a domain, add it to the widget under **Turnstile → arruhayn → Hostname management**.
 
 ## 6. Deploying
 

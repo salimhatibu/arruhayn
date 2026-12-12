@@ -5,8 +5,8 @@ and Next.js, and hosted entirely on Cloudflare Workers.
 
 | | Address |
 | --- | --- |
-| Public site | https://arruhayn.salimhatibu786.workers.dev |
-| Staff desk (admin) | https://arruhayn-admin.salimhatibu786.workers.dev |
+| Public site | https://arruhayn.org |
+| Staff desk (admin) | https://admin.arruhayn.org |
 
 The dashboard steps (live classes, recording uploads, your own domain, email) are in
 [docs/SETUP.md](docs/SETUP.md).

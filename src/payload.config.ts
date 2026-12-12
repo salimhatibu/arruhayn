@@ -127,6 +127,7 @@ export default buildConfig({
     components: {
       beforeLogin: ['@/components/admin/StaffNotice#StaffNotice'],
       beforeNavLinks: ['@/components/admin/NavWelcome#NavWelcome'],
+      logout: { Button: '@/components/admin/AccessLogout#AccessLogout' },
       beforeDashboard: ['@/components/admin/DashboardIntro#DashboardIntro'],
       graphics: {
         Logo: '@/components/admin/Graphics#Logo',

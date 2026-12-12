@@ -20,6 +20,8 @@
     "start": "cross-env NODE_OPTIONS=--no-deprecation next start",
     "test:int": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts",
     "seed": "cross-env NODE_OPTIONS=--no-deprecation payload run scripts/seed.ts",
+    "seed:topics": "cross-env NODE_OPTIONS=--no-deprecation payload run scripts/seed-topics.ts",
+    "import:books": "cross-env NODE_OPTIONS=--no-deprecation payload run scripts/import-books.ts",
     "reindex": "cross-env NODE_OPTIONS=--no-deprecation payload run scripts/reindex.ts",
     "deploy:all": "opennextjs-cloudflare build && wrangler deploy --env public && wrangler deploy --env admin",
     "preview": "opennextjs-cloudflare build && wrangler dev --env admin",

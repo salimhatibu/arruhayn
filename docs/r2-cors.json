@@ -2,7 +2,7 @@
   "rules": [
     {
       "allowed": {
-        "origins": ["https://arruhayn-admin.salimhatibu786.workers.dev", "http://localhost:3000"],
+        "origins": ["https://admin.arruhayn.org", "https://arruhayn-admin.salimhatibu786.workers.dev", "http://localhost:3000"],
         "methods": ["PUT"],
         "headers": ["content-type"]
       },

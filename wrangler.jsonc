@@ -33,10 +33,18 @@
   "env": {
     "public": {
       "name": "arruhayn",
+      // Cloudflare creates the DNS records and certificates for these. The workers.dev address
+      // stays on, and worker.ts sends it (and www) on to arruhayn.org.
+      "workers_dev": true,
+      "preview_urls": false,
+      "routes": [
+        { "pattern": "arruhayn.org", "custom_domain": true },
+        { "pattern": "www.arruhayn.org", "custom_domain": true },
+      ],
       "vars": {
         "SITE_MODE": "public",
-        "PUBLIC_URL": "https://arruhayn.salimhatibu786.workers.dev",
-        "ADMIN_URL": "https://arruhayn-admin.salimhatibu786.workers.dev",
+        "PUBLIC_URL": "https://arruhayn.org",
+        "ADMIN_URL": "https://admin.arruhayn.org",
         // Turnstile widget "arruhayn"; its secret is the TURNSTILE_SECRET Worker secret.
         "TURNSTILE_SITE_KEY": "0x4AAAAAAF4QeSLwQpZHd4oR",
         "RTK_HOST_PRESET": "webinar_presenter",
@@ -54,12 +62,21 @@
     },
     "admin": {
       "name": "arruhayn-admin",
+      // Cloudflare Access guards admin.arruhayn.org and is the only way in, so the workers.dev
+      // address, which Access does not cover, is off.
+      "workers_dev": false,
+      "preview_urls": false,
+      "routes": [{ "pattern": "admin.arruhayn.org", "custom_domain": true }],
       // Scheduled newsletters and clean-up (see worker.ts and /svc/staff/jobs).
       "triggers": { "crons": ["*/15 * * * *"] },
       "vars": {
         "SITE_MODE": "admin",
-        "PUBLIC_URL": "https://arruhayn.salimhatibu786.workers.dev",
-        "ADMIN_URL": "https://arruhayn-admin.salimhatibu786.workers.dev",
+        "PUBLIC_URL": "https://arruhayn.org",
+        "ADMIN_URL": "https://admin.arruhayn.org",
+        // The Access application in front of admin.arruhayn.org (not secrets: Access puts them in
+        // every token it signs).
+        "ACCESS_TEAM_DOMAIN": "salimhatibu786.cloudflareaccess.com",
+        "ACCESS_AUD": "d71291fa39a57134b65562a2fd32186cc0f5262143c08d0811eb46c7ab55236a",
         "TURNSTILE_SITE_KEY": "1x00000000000000000000AA",
         "RTK_HOST_PRESET": "webinar_presenter",
         "RTK_VIEWER_PRESET": "webinar_viewer",

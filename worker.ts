@@ -14,6 +14,16 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url)
     const { pathname } = url
+    // The old workers.dev addresses and www go to the site's own domain, so links already shared or
+    // emailed keep working. Only page loads move: a form sent to the old address still goes through.
+    const home = env.SITE_MODE === 'admin' ? env.ADMIN_URL : env.PUBLIC_URL
+    if (home && (request.method === 'GET' || request.method === 'HEAD')) {
+      const target = new URL(home)
+      const old = url.hostname.endsWith('.workers.dev') || url.hostname === `www.${target.hostname}`
+      if (old && url.hostname !== target.hostname && target.protocol === 'https:') {
+        return Response.redirect(new URL(pathname + url.search, target), 301)
+      }
+    }
     if (env.SITE_MODE === 'public' && STAFF_ROUTES.test(pathname)) {
       return new Response('Not found', { status: 404 })
     }

@@ -6,12 +6,14 @@ import type { Where } from 'payload'
 import { FatwaList } from '@/components/site/FatwaList'
 import { Icon } from '@/components/site/Icon'
 import { Pager } from '@/components/site/Pager'
+import { TopicTree } from '@/components/site/TopicTree'
 import type { Fatwa } from '@/payload-types'
 import { t, type Locale } from '@/i18n/dictionary'
 import { formatNumber, textDir } from '@/lib/format'
-import { getPayloadClient, getTopics } from '@/lib/payload'
+import { getPayloadClient } from '@/lib/payload'
 import { search } from '@/lib/search-index'
 import { pageParam } from '@/lib/staff'
+import { fatwaPageInTopic, getTopicTree, trail } from '@/lib/topics'
 
 type Props = {
   params: Promise<{ locale: Locale }>
@@ -34,20 +36,13 @@ export default async function FatwasPage({ params, searchParams }: Props) {
   const query = (typeof sp.q === 'string' ? sp.q : '').trim().slice(0, 200)
   const payload = await getPayloadClient()
   const published = { status: { equals: 'published' } } as const
-  const [topics, scholars, all] = await Promise.all([
-    getTopics(locale),
-    payload.find({ collection: 'scholars', locale, limit: 100, depth: 0, sort: 'name' }),
-    payload.find({ collection: 'fatwas', where: published, pagination: false, depth: 0, select: { topics: true } }),
+  const [tree, scholars] = await Promise.all([
+    getTopicTree(locale),
+    payload.find({ collection: 'scholars', locale, limit: 200, depth: 0, sort: 'name' }),
   ])
-  const counts = new Map<number, number>()
-  for (const f of all.docs) {
-    for (const tp of f.topics ?? []) {
-      const id = typeof tp === 'object' ? tp.id : tp
-      counts.set(id, (counts.get(id) ?? 0) + 1)
-    }
-  }
 
-  const topic = topics.find((x) => x.slug === sp.topic)
+  const topic = typeof sp.topic === 'string' ? tree.bySlug.get(sp.topic) : undefined
+  const sections = topic?.children.filter((c) => c.count > 0) ?? []
   const scholar = scholars.docs.find((s) => String(s.id) === sp.scholar)
 
   // A search shows matching fatwas in order of relevance, and matching newsletter issues below.
@@ -70,10 +65,20 @@ export default async function FatwasPage({ params, searchParams }: Props) {
     fatwas = fatwaIds.map((id) => byId.get(id)).filter((f): f is Fatwa => Boolean(f))
     issues = foundIssues?.docs ?? []
   } else {
-    const where: Where = { ...published }
-    if (topic) where.topics = { contains: topic.id }
-    if (scholar) where.scholar = { equals: scholar.id }
-    const result = await payload.find({ collection: 'fatwas', locale, where, sort: '-number', limit: 20, page, depth: 1 })
+    let result: { docs: Fatwa[]; page?: number; totalPages: number }
+    if (topic) {
+      // A category shows the fatwas in it and in everything inside it.
+      const found = await fatwaPageInTopic(topic.id, page, 20, scholar?.id)
+      const docs = found.ids.length
+        ? (await payload.find({ collection: 'fatwas', locale, where: { id: { in: found.ids } }, limit: found.ids.length, depth: 1 })).docs
+        : []
+      const byId = new Map(docs.map((f) => [f.id, f]))
+      result = { docs: found.ids.map((id) => byId.get(id)).filter((f): f is Fatwa => Boolean(f)), page, totalPages: found.totalPages }
+    } else {
+      const where: Where = { ...published }
+      if (scholar) where.scholar = { equals: scholar.id }
+      result = await payload.find({ collection: 'fatwas', locale, where, sort: '-number', limit: 20, page, depth: 1 })
+    }
     // A page past the end (an old link, a typed URL) goes to the last page rather than claiming
     // there are no fatwas.
     if (result.totalPages && page > result.totalPages) {
@@ -101,6 +106,17 @@ export default async function FatwasPage({ params, searchParams }: Props) {
         <p className="section-kicker">
           {d.paper.archive} · <span lang={locale === 'ar' ? 'en' : 'ar'}>{locale === 'ar' ? 'The archive' : 'الأرشيف'}</span>
         </p>
+        {topic && !query && topic.parentNode ? (
+          <nav className="topic-trail" aria-label={d.topics}>
+            {trail(topic)
+              .slice(0, -1)
+              .map((n) => (
+                <Link key={n.id} href={`/${locale}/fatwas?topic=${n.slug}`}>
+                  {n.name}
+                </Link>
+              ))}
+          </nav>
+        ) : null}
         <h1>{query ? d.paper.resultsFor(query) : topic ? topic.name : scholar ? `${d.fatwasBy} ${scholar.name}` : d.nav.fatwas}</h1>
         {topic?.description && !query ? <p className="section-deck">{topic.description}</p> : null}
         <form className="archive-search" action={`/${locale}/fatwas`} role="search">
@@ -121,7 +137,7 @@ export default async function FatwasPage({ params, searchParams }: Props) {
             </>
           ) : (
             <span>
-              {formatNumber(all.docs.length, locale)} {d.paper.published}
+              {formatNumber(topic ? topic.count : tree.total, locale)} {d.paper.published}
             </span>
           )}
           <span>{d.search.hint}</span>
@@ -130,6 +146,15 @@ export default async function FatwasPage({ params, searchParams }: Props) {
 
       <div className="layout-side">
         <div>
+          {sections.length && !query ? (
+            <nav className="topic-sections" aria-label={d.topics}>
+              {sections.map((c) => (
+                <Link key={c.id} className="chip-paper" href={`/${locale}/fatwas?topic=${c.slug}`}>
+                  {c.name} <span className="count">{formatNumber(c.count, locale)}</span>
+                </Link>
+              ))}
+            </nav>
+          ) : null}
           {query && !fatwas.length && !issues.length ? (
             <p className="empty-state">
               {d.search.none} <Link href={`/${locale}/ask`}>{d.ask.title}</Link>
@@ -160,19 +185,14 @@ export default async function FatwasPage({ params, searchParams }: Props) {
         </div>
         <aside className="filters" aria-label={d.topics}>
           <h2 className="rule-head">{d.topics}</h2>
-          <Link href={`/${locale}/fatwas`} aria-current={!topic && !scholar && !query}>
-            <span>{d.allTopics}</span>
-            <span className="count">{formatNumber(all.docs.length, locale)}</span>
-          </Link>
-          {topics.map((tp) => (
-            <Link key={tp.id} href={`/${locale}/fatwas?topic=${tp.slug}`} aria-current={tp.slug === sp.topic}>
-              <span>{tp.name}</span>
-              <span className="count">{formatNumber(counts.get(tp.id) ?? 0, locale)}</span>
-            </Link>
-          ))}
+          <TopicTree roots={tree.roots} active={topic} locale={locale} allLabel={d.allTopics} total={tree.total} />
           {scholars.docs.length ? (
             <>
               <h2 className="rule-head">{d.scholar}</h2>
+              <Link href={`/${locale}/scholars`}>
+                <span>{d.scholarsPage.all}</span>
+                <span className="count">→</span>
+              </Link>
               {scholars.docs.map((s) => (
                 <Link key={s.id} href={`/${locale}/fatwas?scholar=${s.id}`} aria-current={s.id === scholar?.id}>
                   {s.name}

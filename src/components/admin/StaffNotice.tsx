@@ -1,3 +1,5 @@
+import { ACCESS_LOGOUT, accessEnabled } from '@/auth/access-config'
+
 // Shown above the admin login form: a lit-up stage with a glow, two slow orbiting rings and
 // drifting embers behind the heading.
 
@@ -9,6 +11,7 @@ const EMBERS = Array.from({ length: 18 }, (_, i) => ({
 }))
 
 export function StaffNotice() {
+  const access = accessEnabled()
   return (
     <div className="staff-notice">
       <div className="login-stage" aria-hidden="true">
@@ -25,9 +28,24 @@ export function StaffNotice() {
       </div>
       <p className="login-eyebrow">Staff desk · مكتب الموظفين</p>
       <h1 className="login-title">
-        Sign in to the <em>desk</em>
+        {access ? (
+          <>
+            Not on the <em>staff list</em>
+          </>
+        ) : (
+          <>
+            Sign in to the <em>desk</em>
+          </>
+        )}
       </h1>
-      <p className="login-lede">Use the email and password an admin set up for you. After five wrong attempts the account locks for 15 minutes.</p>
+      {access ? (
+        <p className="login-lede">
+          Cloudflare confirmed your email, but it is not on the staff list. Ask an admin to add you under Settings → Staff, or{' '}
+          <a href={ACCESS_LOGOUT}>sign in with a different email</a>.
+        </p>
+      ) : (
+        <p className="login-lede">Use the email and password an admin set up for you. After five wrong attempts the account locks for 15 minutes.</p>
+      )}
     </div>
   )
 }

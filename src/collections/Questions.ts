@@ -67,7 +67,7 @@ export const Questions: CollectionConfig = {
       label: 'Create a draft fatwa from this question',
       type: 'checkbox',
       virtual: true,
-      admin: { position: 'sidebar' },
+      admin: { position: 'sidebar', readOnly: false },
     },
     { name: 'linkedFatwa', type: 'relationship', relationTo: 'fatwas', admin: { position: 'sidebar', readOnly: true } },
     { name: 'answeredAt', type: 'date', index: true, admin: { position: 'sidebar', readOnly: true } },
@@ -79,6 +79,10 @@ export const Questions: CollectionConfig = {
   hooks: {
     beforeChange: [
       ({ data, originalDoc }) => {
+        if (data.createDraft && originalDoc && !originalDoc.linkedFatwa) {
+          data.status = 'drafting'
+          data.answeredAt = null
+        }
         // The 90-day deletion clock starts when a question is answered or declined.
         if ((data.status === 'answered' || data.status === 'declined') && originalDoc?.status !== data.status) {
           data.answeredAt = data.answeredAt ?? new Date().toISOString()
@@ -103,6 +107,7 @@ export const Questions: CollectionConfig = {
           data: {
             title: doc.question.slice(0, 90),
             question: doc.question,
+            language: locale,
             status: 'draft',
             fromQuestion: doc.id,
           },

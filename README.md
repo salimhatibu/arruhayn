@@ -61,7 +61,9 @@ The dashboard steps (live classes, recording uploads, your own domain, email) ar
   (reviews women's answers only).
 - Dashboard with today's numbers; every list has status tabs with counts, Export CSV, bulk select,
   edit and delete, status pills, and 10/25/50/100/200 rows per page.
-- Questions become draft fatwas with one tick; publishing marks the question answered.
+- Submitted questions are read-only. Tick **Create a draft fatwa from this question** and save;
+  publishing that fatwa marks the question answered. If the receipt email cannot be sent, the
+  asker is prompted to save their private tracking link.
 - Teachers run live classes with screen sharing and record to their own computer, then upload
   the recording (converted to MP3 in the browser). Each class keeps when it started and ended, how
   long it ran, and how many people joined. Classes and recordings can name any speaker, such as a

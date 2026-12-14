@@ -29,10 +29,10 @@ function useSimilar(question: string, locale: Locale) {
       controller.abort()
     }
   }, [text, locale])
-  return text.length < 25 ? [] : found.fatwas
+  return text.length < 25 || found.for !== text ? [] : found.fatwas
 }
 
-function TrackLink({ path, emailed, locale }: { path: string; emailed: boolean; locale: Locale }) {
+function TrackLink({ path, emailed, emailRequested, locale }: { path: string; emailed: boolean; emailRequested: boolean; locale: Locale }) {
   const d = t(locale).ask
   const [copied, setCopied] = useState(false)
   const url = typeof window === 'undefined' ? path : `${window.location.origin}${path}`
@@ -61,6 +61,7 @@ function TrackLink({ path, emailed, locale }: { path: string; emailed: boolean; 
         </Link>
       </div>
       {emailed ? <p className="small">{d.trackEmail}</p> : null}
+      {emailRequested && !emailed ? <p className="small">{d.trackEmailFailed}</p> : null}
     </div>
   )
 }
@@ -73,13 +74,17 @@ export function AskForm({ locale, siteKey }: { locale: Locale; siteKey: string }
   const [token, setToken] = useState('')
   const [checkRound, setCheckRound] = useState(0)
   const [error, setError] = useState('')
+  const [emailError, setEmailError] = useState('')
   const [state, setState] = useState<'idle' | 'busy' | 'sent'>('idle')
   const [sent, setSent] = useState<{ track: string; emailed: boolean } | null>(null)
   const similar = useSimilar(question, locale)
 
   async function submit(e: FormEvent) {
     e.preventDefault()
+    setError('')
+    setEmailError('')
     if (question.trim().length < 20) return setError(d.tooShort)
+    if (email.trim() && (email.trim().length > 254 || !/^\S+@\S+\.\S+$/.test(email.trim()))) return setEmailError(t(locale).errors.invalidEmail)
     if (!token) return setError(t(locale).errors.botCheck)
     setState('busy')
     const res = await fetch('/svc/questions', {
@@ -91,6 +96,7 @@ export function AskForm({ locale, siteKey }: { locale: Locale; siteKey: string }
       setState('idle')
       setCheckRound((n) => n + 1)
       const data = (await res?.json().catch(() => ({}))) as { error?: string; code?: string } | undefined
+      if (data?.code === 'invalidEmail') return setEmailError(serverError(locale, data, d.failed))
       return setError(serverError(locale, data, d.failed))
     }
     const data = (await res.json().catch(() => ({}))) as { track?: string; emailed?: boolean }
@@ -101,7 +107,7 @@ export function AskForm({ locale, siteKey }: { locale: Locale; siteKey: string }
     setState('sent')
   }
 
-  if (state === 'sent') return sent ? <TrackLink path={sent.track} emailed={sent.emailed} locale={locale} /> : <p className="notice" role="status">{d.sent}</p>
+  if (state === 'sent') return sent ? <TrackLink path={sent.track} emailed={sent.emailed} emailRequested={Boolean(email.trim())} locale={locale} /> : <p className="notice" role="status">{d.sent}</p>
 
   return (
     <form onSubmit={submit} noValidate className="card" style={{ marginTop: '1.5rem' }}>
@@ -152,8 +158,18 @@ export function AskForm({ locale, siteKey }: { locale: Locale; siteKey: string }
       </div>
       <div className="field">
         <label htmlFor="ask-email">{d.email}</label>
-        <input id="ask-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        <p className="help">{d.emailHelp}</p>
+        <input
+          id="ask-email"
+          type="email"
+          autoComplete="email"
+          maxLength={254}
+          value={email}
+          aria-invalid={Boolean(emailError)}
+          aria-describedby={emailError ? 'ask-email-help ask-email-error' : 'ask-email-help'}
+          onChange={(e) => { setEmail(e.target.value); setEmailError('') }}
+        />
+        <p className="help" id="ask-email-help">{d.emailHelp}</p>
+        {emailError ? <p className="error" id="ask-email-error">{emailError}</p> : null}
       </div>
       <Turnstile siteKey={siteKey} onToken={setToken} locale={locale} resetKey={checkRound} />
       <button className="btn" type="submit" disabled={state === 'busy'} style={{ marginTop: '1rem' }}>

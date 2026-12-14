@@ -16,11 +16,14 @@ export async function POST(request: Request) {
   } | null
   const question = bodyText(body?.question)
   if (question.length < 20 || question.length > 4000) return errorJson('Write your question in 20 to 4,000 characters.', 400, 'questionLength')
+  const rawEmail = bodyText(body?.email).toLowerCase()
+  if ((body?.email != null && typeof body.email !== 'string') || (rawEmail && (rawEmail.length > 254 || !/^\S+@\S+\.\S+$/.test(rawEmail)))) {
+    return errorJson('Enter a valid email address.', 400, 'invalidEmail')
+  }
   if (!(await verifyTurnstile(body?.token, request.headers.get('cf-connecting-ip')))) {
     return errorJson('The bot check did not go through. Wait for it to finish, then try again.', 403, 'botCheck')
   }
-  const rawEmail = bodyText(body?.email).toLowerCase()
-  const email = rawEmail && rawEmail.length <= 254 && /^\S+@\S+\.\S+$/.test(rawEmail) ? rawEmail : undefined
+  const email = rawEmail || undefined
   const language = body?.language === 'ar' ? 'ar' : 'en'
   // The page the visitor is on decides the language of their link; the question's own language
   // decides the email's.

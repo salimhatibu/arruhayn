@@ -107,7 +107,7 @@ export const Fatwas: CollectionConfig = {
       label: 'I have checked this answer again and it still stands',
       type: 'checkbox',
       virtual: true,
-      admin: { position: 'sidebar', description: 'Records you as the reviewer, with today’s date.' },
+      admin: { position: 'sidebar', readOnly: false, description: 'Records you as the reviewer, with today’s date.' },
     },
     { name: 'fromQuestion', type: 'relationship', relationTo: 'questions', admin: { position: 'sidebar', readOnly: true } },
   ],

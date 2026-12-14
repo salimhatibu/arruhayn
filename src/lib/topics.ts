@@ -32,7 +32,7 @@ const fatwaTopicRows = cache(async () => {
 
 export const getTopicTree = cache(async (locale: 'en' | 'ar') => {
   const [topics, { rows, total }] = await Promise.all([getTopics(locale), fatwaTopicRows()])
-  const byId = new Map<number, TopicNode>(topics.map((t) => [t.id, { ...t, children: [], parentNode: null, depth: 0, count: 0 }]))
+  const byId = new Map<number, TopicNode>(topics.map((t): [number, TopicNode] => [t.id, { ...t, children: [], parentNode: null, depth: 0, count: 0 }]))
   const roots: TopicNode[] = []
   for (const node of byId.values()) {
     const parent = byId.get(parentId(node) ?? -1)

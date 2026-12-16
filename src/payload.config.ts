@@ -10,6 +10,7 @@ import { r2Storage } from '@payloadcms/storage-r2'
 
 import { ClassJoins } from './collections/ClassJoins'
 import { Classes } from './collections/Classes'
+import { ClassSeries } from './collections/ClassSeries'
 import { Events } from './collections/Events'
 import { Fatwas } from './collections/Fatwas'
 import { Glossary } from './collections/Glossary'
@@ -148,6 +149,7 @@ export default buildConfig({
     Guides,
     Glossary,
     Classes,
+    ClassSeries,
     ClassJoins,
     Recordings,
     Events,

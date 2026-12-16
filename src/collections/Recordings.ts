@@ -48,6 +48,14 @@ export const Recordings: CollectionConfig = {
       admin: { position: 'sidebar', description: 'The staff member who can edit this recording.' },
     },
     { name: 'class', type: 'relationship', relationTo: 'classes' },
+    {
+      name: 'series',
+      type: 'relationship',
+      relationTo: 'class-series',
+      index: true,
+      admin: { description: 'Optional when the linked live class already belongs to this series. If different, the recording appears only in its own series.' },
+    },
+    { name: 'episodeNumber', type: 'number', min: 1, admin: { description: 'Optional: the episode’s position in the series.' } },
     { name: 'topics', type: 'relationship', relationTo: 'topics', hasMany: true },
     {
       name: 'language',

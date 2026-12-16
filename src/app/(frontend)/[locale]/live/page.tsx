@@ -52,6 +52,7 @@ export default async function LivePage({ params }: Props) {
     <div className="wrap reading">
       <h1>{d.live.title}</h1>
       <p className="muted">{d.live.intro}</p>
+      <p><Link href={`/${locale}/library/series`}>{d.library.series} →</Link></p>
       {live.docs.map((c) => (
         <Link key={c.id} href={`/${locale}/live/${c.id}`} className="card issue-card" style={{ borderColor: 'var(--magenta)', marginBlock: '1rem' }}>
           <span className="rec">{d.liveNow}</span>

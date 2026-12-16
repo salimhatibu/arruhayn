@@ -76,6 +76,7 @@ export interface Config {
     guides: Guide;
     glossary: Glossary;
     classes: Class;
+    'class-series': ClassSery;
     'class-joins': ClassJoin;
     recordings: Recording;
     events: Event;
@@ -106,6 +107,7 @@ export interface Config {
     guides: GuidesSelect<false> | GuidesSelect<true>;
     glossary: GlossarySelect<false> | GlossarySelect<true>;
     classes: ClassesSelect<false> | ClassesSelect<true>;
+    'class-series': ClassSeriesSelect<false> | ClassSeriesSelect<true>;
     'class-joins': ClassJoinsSelect<false> | ClassJoinsSelect<true>;
     recordings: RecordingsSelect<false> | RecordingsSelect<true>;
     events: EventsSelect<false> | EventsSelect<true>;
@@ -368,6 +370,11 @@ export interface Class {
   id: number;
   title: string;
   description?: string | null;
+  series?: (number | null) | ClassSery;
+  /**
+   * Optional: the episode’s position in the series.
+   */
+  episodeNumber?: number | null;
   /**
    * The name shown on the site, such as a guest scholar. They need no account. Left empty, the teacher's name is used.
    */
@@ -400,6 +407,19 @@ export interface Class {
    * Everyone who joined from the site, each counted once however often they reconnected. The teacher is not counted.
    */
   attendance?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Group live classes and published recordings into a series. Deleting a series unlinks its classes and recordings without deleting them.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "class-series".
+ */
+export interface ClassSery {
+  id: number;
+  title: string;
+  description?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -607,6 +627,14 @@ export interface Recording {
    */
   teacher: number | User;
   class?: (number | null) | Class;
+  /**
+   * Optional when the linked live class already belongs to this series. If different, the recording appears only in its own series.
+   */
+  series?: (number | null) | ClassSery;
+  /**
+   * Optional: the episode’s position in the series.
+   */
+  episodeNumber?: number | null;
   topics?: (number | Topic)[] | null;
   language?: ('ar' | 'en' | 'both') | null;
   /**
@@ -1112,6 +1140,10 @@ export interface PayloadLockedDocument {
         value: number | Class;
       } | null)
     | ({
+        relationTo: 'class-series';
+        value: number | ClassSery;
+      } | null)
+    | ({
         relationTo: 'class-joins';
         value: number | ClassJoin;
       } | null)
@@ -1374,6 +1406,8 @@ export interface GlossarySelect<T extends boolean = true> {
 export interface ClassesSelect<T extends boolean = true> {
   title?: T;
   description?: T;
+  series?: T;
+  episodeNumber?: T;
   speaker?: T;
   teacher?: T;
   startsAt?: T;
@@ -1385,6 +1419,16 @@ export interface ClassesSelect<T extends boolean = true> {
   endedAt?: T;
   liveMinutes?: T;
   attendance?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "class-series_select".
+ */
+export interface ClassSeriesSelect<T extends boolean = true> {
+  title?: T;
+  description?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1408,6 +1452,8 @@ export interface RecordingsSelect<T extends boolean = true> {
   speaker?: T;
   teacher?: T;
   class?: T;
+  series?: T;
+  episodeNumber?: T;
   topics?: T;
   language?: T;
   fileKey?: T;

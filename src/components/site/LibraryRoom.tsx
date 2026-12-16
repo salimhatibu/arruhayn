@@ -69,6 +69,7 @@ export async function LibraryRoom({ locale, selectedId, topic: topicSlug }: { lo
           {L.headline[0]} <em>{L.headline[1]}</em>
         </h1>
         <p className="section-deck">{L.intro}</p>
+        <p><Link className="btn secondary small" href={`/${locale}/library/series`}>{L.series} →</Link></p>
         {used.size ? (
           <nav className="library-topics" aria-label={d.topics}>
             <Link className="chip-paper" href={`/${locale}/library`} aria-current={!topic}>

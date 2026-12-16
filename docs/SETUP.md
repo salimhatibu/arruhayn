@@ -144,6 +144,14 @@ Without these secrets, uploads use multipart requests through the Worker. This s
 up to the application's 2 GB upload limit, but browser-to-R2 uploads with the token are more
 efficient for large files.
 
+### Organising a class series
+
+Create a **Class series** under **Classes**, then select it on each live class or recording.
+Set an optional episode number to order the series. A recording linked to a live class inherits
+its series unless another series is selected; linked recordings and their class appear together.
+Only published recordings and non-cancelled classes appear on the public series pages. Deleting a
+series unlinks its classes and recordings without deleting them.
+
 ## 4. Email (Resend)
 
 Confirmation emails, newsletter issues, and staff password resets all go out through

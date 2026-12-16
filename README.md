@@ -67,7 +67,10 @@ The dashboard steps (live classes, recording uploads, your own domain, email) ar
 - Teachers run live classes with screen sharing and record to their own computer, then upload
   the recording (converted to MP3 in the browser). Each class keeps when it started and ended, how
   long it ran, and how many people joined. Classes and recordings can name any speaker, such as a
-  guest, without them needing an account.
+  guest, without them needing an account. Create a **Class series**, then choose it on each class or
+  recording and optionally set an episode number. A recording linked to a class inherits its series
+  unless another series is selected. Only published recordings appear publicly; deleting a series
+  unlinks its classes and recordings without deleting them.
 - Newsletter issues are emailed to confirmed subscribers in the language each chose, with an
   unsubscribe link in every one. Sign-ups confirm by email first, and staff can reset their own
   password from the sign-in screen. Sending needs a Resend key and a switch in Site settings.

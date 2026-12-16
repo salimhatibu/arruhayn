@@ -11,6 +11,7 @@ import * as migration_20261128_213606_readiness from './20261128_213606_readines
 import * as migration_20261129_060940_matchmaking from './20261129_060940_matchmaking';
 import * as migration_20261210_071017_trust_questions_books from './20261210_071017_trust_questions_books';
 import * as migration_20261212_162929_fatwa_library from './20261212_162929_fatwa_library';
+import * as migration_20261216_040424_class_series from './20261216_040424_class_series';
 
 export const migrations = [
   {
@@ -76,6 +77,11 @@ export const migrations = [
   {
     up: migration_20261212_162929_fatwa_library.up,
     down: migration_20261212_162929_fatwa_library.down,
-    name: '20261212_162929_fatwa_library'
+    name: '20261212_162929_fatwa_library',
+  },
+  {
+    up: migration_20261216_040424_class_series.up,
+    down: migration_20261216_040424_class_series.down,
+    name: '20261216_040424_class_series'
   },
 ];

@@ -209,6 +209,11 @@ function mendWords(text: string): string {
 }
 
 const FIXES: [RegExp, string][] = [
+  // A line's position marker that leaked into the text ("the⟦144,300,…⟧. night"), and contents-page dot leaders.
+  [/(\w)-\s*⟦[^⟧]*⟧\.?\s*(?=[a-z])/g, '$1'],
+  [/\s*⟦[^⟧]*⟧\.?/g, ''],
+  [/\s*[.…·]{4,}\s*$/g, ''],
+  [/\s*[.…·]{4,}(?=\s*[A-Z“"(])/g, '…'],
   [/\bA[Il]-(?=[A-Z])/g, 'Al-'], // "AI-Mukarramah"
   [/\s+([,.;:!?])(?=\s|$)/g, '$1'], // a space before punctuation
   [/ {2,}/g, ' '],

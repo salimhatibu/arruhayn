@@ -103,6 +103,13 @@ export function RichText({
               {kids()} <span className="ayah-ref">[{node.ayah.replace(/,/g, ', ')}]</span>
             </p>
           )
+        // Arabic quoted as printed (a hadith or a du'a), with no verse reference.
+        if (node.ayah === '')
+          return (
+            <p key={key} className="arabic-quote" dir="rtl" lang="ar">
+              {kids()}
+            </p>
+          )
         return <p key={key}>{kids()}</p>
       case 'heading': {
         const Tag = (['h2', 'h3', 'h4'].includes(node.tag ?? '') ? node.tag : 'h3') as 'h2' | 'h3' | 'h4'

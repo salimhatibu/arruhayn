@@ -73,6 +73,11 @@ async function lexical(f: Extracted, paragraphs: string[]) {
       children.push({ ...base, type: 'paragraph', textFormat: 0, textStyle: '', ayah: ayah[1], children: [text(ayah[2])] })
       continue
     }
+    // Arabic as printed (a hadith, a du'a): right to left, with no reference.
+    if (p.startsWith('‹AR›')) {
+      children.push({ ...base, type: 'paragraph', textFormat: 0, textStyle: '', ayah: '', children: [text(p.slice(4).trim())] })
+      continue
+    }
     children.push({
       ...base,
       type: 'paragraph',
@@ -129,7 +134,13 @@ let created = 0
 let updated = 0
 let failed = 0
 let drafts = 0
-const hasPicture = (f: Extracted) => [...f.question, ...f.answer].some((p) => p.includes('‹IMG›'))
+let skipped = 0
+const upto = new Map((process.env.UPTO ?? '').split(',').filter(Boolean).map((s) => [s.split(':')[0], +s.split(':')[1]] as [string, number]))
+// Only a passage still shown as a picture, or Arabic that came out garbled, keeps a fatwa as a draft.
+// ONLY=<file> imports just the fatwas whose keys are listed in that file, one per line.
+const onlyKeys = process.env.ONLY ? new Set(readFileSync(process.env.ONLY, 'utf8').split('\n').map((l) => l.trim()).filter(Boolean)) : undefined
+const GARBLED = /[\uFB50-\uFDF9\uFDFB-\uFEFF]{2,}|\uFFFD/
+const hasPicture = (f: Extracted) => [...f.question, ...f.answer].some((p) => /‹IMG›/.test(p) || GARBLED.test(p))
 for (const file of files) {
   const fatwas: Extracted[] = JSON.parse(readFileSync(path.join(dir, file), 'utf8'))
   console.log(`${file}: ${fatwas.length} fatwas`)
@@ -148,20 +159,35 @@ for (const file of files) {
   }
 
   for (const [i, f] of fatwas.entries()) {
+    // A fatwa that still shows a passage as a picture is left out (not imported, not even as a draft), and so are
+    // pages past a book's limit: UPTO=fatawa-islamiyah-2:298 imports that book only up to printed page 298.
+    // SKIP_EXISTING=1 leaves fatwas already in the database untouched, so an interrupted run carries on where it stopped.
+    if (hasPicture(f) || +f.page > (upto.get(f.book) ?? Infinity) || (process.env.SKIP_EXISTING === '1' && existing.has(f.key)) || (onlyKeys && !onlyKeys.has(f.key))) {
+      skipped++
+      continue
+    }
     const topics = f.topics.map((slug) => {
       const id = topicIds.get(slug)
       if (!id) throw new Error(`${f.key}: no topic "${slug}" — run pnpm seed:topics first`)
       return id
     })
-    const where = `${f.bookTitle}${f.volume ? `, vol. ${f.volume}` : ''}, p. ${f.page}`
+    // A post from a Telegram channel with no book page has only its own sources (the reference it gives, and the post's link).
+    const where = f.page || f.volume ? `${f.bookTitle}${f.volume ? `, vol. ${f.volume}` : ''}${f.page ? `, p. ${f.page}` : ''}` : null
     const data = {
       title: f.title.slice(0, 300),
       // The question is plain text: a picture there becomes a note for staff checking the draft.
-      question: f.question.map((p) => p.replace(/‹IMG›(\d+),\S*/g, '[Arabic passage, see p. $1 of the PDF]')).join('\n\n'),
+      question: f.question.map((p) => p.replace(/‹IMG›(\d+),\S*/g, '[Arabic passage, see p. $1 of the PDF]').replace(/^‹AR›/, '').replace(/^‹AYAH›[^›]*›/, '')).join('\n\n'),
       answer: (await lexical(f, f.answer)) as never,
       topics,
       scholar: await scholarId(f.scholar),
-      sources: [{ reference: where }, ...f.sources.map((reference) => ({ reference: reference.slice(0, 500) }))],
+      sources: [
+        ...(where ? [{ reference: where }] : []),
+        // "Text: https://link (date)" keeps the link as the source's URL.
+        ...f.sources.map((reference) => {
+          const m = reference.match(/^(.*?):\s*(https?:\/\/\S+)\s*(.*)$/)
+          return m ? { reference: `${m[1]} ${m[3]}`.trim().slice(0, 500), url: m[2] } : { reference: reference.slice(0, 500) }
+        }),
+      ],
       language: 'en' as const,
       importKey: f.key,
       ...(reviewed.has(f.key) ? {} : { status: hasPicture(f) ? ('draft' as const) : ('published' as const) }),
@@ -188,5 +214,5 @@ for (const file of files) {
     if ((i + 1) % 50 === 0) console.log(`  ${i + 1}/${fatwas.length}`)
   }
 }
-console.log(`${dryRun ? 'Would create' : 'Created'} ${created}, ${dryRun ? 'would update' : 'updated'} ${updated}${failed ? `, ${failed} failed` : ''}. ${drafts} kept as drafts because they still show a passage as a picture.`)
+console.log(`${dryRun ? 'Would create' : 'Created'} ${created}, ${dryRun ? 'would update' : 'updated'} ${updated}${failed ? `, ${failed} failed` : ''}. ${skipped} left out (a picture still in the text, or past the page limit).`)
 process.exit(failed ? 1 : 0)

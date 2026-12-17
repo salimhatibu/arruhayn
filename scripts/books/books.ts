@@ -8,21 +8,21 @@ import type { StyleRules } from './pages'
 const FI_SECTIONS: [RegExp, string[]][] = [
   [/Qur.?an|Tafsir/i, ['quran']],
   [/Hadith/i, ['hadith']],
-  [/Tawheed|Tawhid|Creed|Belief|Faith|Aqeedah|Aqidah|Shirk|Kufr|Disbelie|Innovation|Bid|Names|Attributes|Unseen|Prophet|Angels/i, ['aqeedah']],
+  [/Tawheed|Tawhid|Creed|Belief|Faith|Aqeedah|Aqidah|Shirk|Kufr|Disbelie|Innovation|Bid|Names|Attributes|Unseen|Prophet|Angels|'Isa|Messiah|Sects|Movements/i, ['aqeedah']],
   [/Knowledge|Da.?wah|Calling/i, ['knowledge-and-dawah']],
-  [/Purification|Taharah|Ablution|Wudu|Menstruation/i, ['purification']],
+  [/Purification|Taharah|Fitrah|Ablution|Wudu|Menstruation/i, ['purification']],
   [/Prayer|Salah|Salat|Masjid|Mosque|Friday|Jumu/i, ['prayer']],
-  [/Funeral|Jana.?iz|Dead/i, ['funerals']],
+  [/Funeral|Jana.?iz|Dead|Deceased|Grave|Burial|Shroud|Condolence/i, ['funerals']],
   [/Zakah|Zakat|Charity/i, ['zakat']],
   [/Fasting|Siyam|Ramadan/i, ['fasting']],
   [/Hajj|Umrah/i, ['hajj-and-umrah']],
   [/Sacrifice|Udhiyah|Oath|Vow/i, ['sacrifice-oaths-vows']],
-  [/Marriage|Nikah|Wedding/i, ['marriage']],
-  [/Divorce|Talaq|Khul|Iddah|Custody/i, ['divorce']],
+  [/Marriage|Nikah|Wedding|Breast.?feeding|Rada/i, ['marriage']],
+  [/Divorce|Talaq|Khul|Iddah|Custody|Zihar|Li.?an\b|Iyla/i, ['divorce']],
   [/Women|Hijab/i, ['women']],
-  [/Clothes|Adornment|Dress|Food|Drink|Slaughter|Hunting|Medicine|Pictures|Images|Music|Smoking/i, ['food-dress-and-lifestyle']],
-  [/Transaction|Trade|Business|Sale|Buying|Usury|Riba|Interest|Loan|Debt|Inheritance|Will|Waqf|Endowment/i, ['transactions']],
-  [/Jihad|Rul(er|ing)s?\b.*Govern|Judg|Crimes|Punishment|Hudud/i, ['governance-and-jihad']],
+  [/Clothes|Adornment|Dress|Food|Eating|Drink|Slaughter|Hunting|Medicine|Pictures|Images|Music|Smoking/i, ['food-dress-and-lifestyle']],
+  [/Transaction|Insurance|Trade|Business|Sale|Buying|Usury|Riba|Interest|Loan|Debt|Inheritance|Will|Waqf|Endowment/i, ['transactions']],
+  [/Jihad|Rul(er|ing)s?\b.*Govern|Judg|Crimes|Criminal|Offen[cs]e|Diyah|Blood.?Money|Punishment|Hudud/i, ['governance-and-jihad']],
   [/Supplication|Dhikr|Remembrance|Du.?a/i, ['adhkar-and-dua']],
   [/Repentance/i, ['repentance-and-sins']],
   [/Birr|Relations|Kinship|Parents|Children|Family/i, ['family']],
@@ -71,6 +71,7 @@ export type Book = {
   rules?: [RegExp, string[]][] // title or question -> topics, before the keyword match
   stop?: RegExp // a line after which text is not part of a fatwa (until the next question)
   endOfAnswer?: [RegExp, string | null] // a line that closes an answer, and the scholar it implies
+  headingScholars?: [RegExp, string][] // unsigned pieces whose scholar the book names elsewhere (e.g. a section banner): title -> scholar
   defaultChapter?: string
   headings?: boolean // false: never use the text before a question as its title
   dropArabic?: boolean
@@ -368,7 +369,7 @@ export const BOOKS: Book[] = [
     symbols: [[/\b(Prophet|Messenger(?: of Allaah)?|Muhammad)\s*[&#%@]+(?=[\s,.;:)]|$)/g, '$1 ﷺ']],
   },
   // Each volume opens with a title page, the publisher's note and the contents.
-  ...([[1, 17], [2, 22], [3, 20], [4, 34], [5, 20], [6, 21], [7, 16], [8, 20]] as const).map(
+  ...([[1, 17], [2, 18], [3, 20], [4, 22], [5, 20], [6, 20], [7, 16], [8, 20]] as const).map(
     ([vol, first]): Book => ({
       slug: `fatawa-islamiyah-${vol}`,
       file: f(`Fatawa Islamiyyah/Fatawa-Islamiyah-Islamic-Verdicts-Vol.-${vol}.pdf`),
@@ -380,18 +381,24 @@ export const BOOKS: Book[] = [
       ocr: true,
       signedBlocks: true,
       noteMark: /^[\[(]?(\d{1,2})[\])}|]\s*(\S.*)$/,
-      answerIcon: /(?:^\\?\)[,.]?|(?:^|(?<=[?.”"’)]\s))(?:[“"*4¥'‘]{0,2}[Gg4][\\),}\]|M]{1,2}[,.]?|4?a\)[,.]?|o?ny|=,))\s+(?=[A-Z‘'“"(])/,
-      questionIcon: /^(?:[“"*4¥'‘]?[AfQ4@][\\),}\]|]{1,2}[,.]?|Q)\s+(?=[A-Z‘'“"(])/,
+      answerIcon: /^A:\s+(?=\d)|(?:^A:|^\\?\)[,.]?|(?:^|(?<=[?.”"’)]\s))(?:[“"*4¥'‘]{0,2}[Gg4][\\),}\]|M]{1,2}[,.]?|4?a\)[,.]?|o?ny|=,))\s+(?=[A-Z‘'“"(])/,
+      questionIcon: /^(?:Q:\s+(?=\d)|(?:[“"*4¥'‘]?[AfQ4@][\\),}\]|]{1,2}[,.]?|Q:?)\s+(?=[A-Z‘'“"(]))/,
       looseFootnotes: true,
       notesAreSources: false,
       // A source in square brackets under some fatwas.
       header: [/^.{0,12}Fatawa Islamiyah.{0,6}$/i],
-      headerChapter: /^(?!Contents|Fatawa Islamiyah)([A-Z][A-Za-z’'‘ ,&\-]{3,48}?)\s*[_\-—.;:|]*\s*\d{1,3}$/,
+      headerChapter: /^(?!Contents|Fatawa Islamiyah)(['‘’]?[A-Z][A-Za-z’'‘ ,&\-]{3,48}?)\s*[_\-—.;:|]*\s*\d{1,3}$/,
       question: /^\0/,
       answer: /^\0/,
-      attribution: /^[\s.:_,;|‘'"]*(?:Ash-?\s?Shaykh\s+)?(Ibn [‘'“"]{0,2}Uthai?m(?:ee|i)n|Ibn Baa?z|Ibn Jibree?n|The\.? Permanent:? Committee(?: for [A-Za-z ]{0,50})?|Shaykh (?:(?!\b(?:may|to|give|asked|said|was|is|the|us)\b)[^,—]){4,60}|Ibn Taymiyyah|Al-?Albani|Al-?Fawzan|(?:Shaykh )?Salih Al-Fawzan|Muhammad bin Ibraa?hee?m)\s*[.,]?$/,
+      attribution: /^[\s.:_,;|‘'"]*(?:Ash-?\s?Shaykh\s+|Shaikh\s+)?(The Chairman ['‘]?Abdullah bin Humaid\b.*|Ibn [‘'“"]{0,2}Uthai?m(?:ee|i)n|Muhammad (?:bin )?As-Salih Al-['‘]?Uthai?m(?:ee|i)n|Ibn Baa?z|['‘]?Abdul-['‘]?Aziz (?:bin ['‘]?Abdullah )?bin Baz|Ibn Jibree?n|The\.? Permanent:? Committee(?: for [A-Za-z ]{0,50})?|The Senior Scholars Board|(?:The )?(?:Council|Board) of (?:the )?Senior Scholars|Shaykh (?:(?!\b(?:may|to|give|asked|said|was|is|the|us)\b)[^,—]){4,60}|Ibn Taymiyyah|Al-?Albani|Al-?Fawzan|(?:Shaykh )?Salih Al-Fawzan|Muhammad bin Ibraa?hee?m)\s*[.,]?$/,
       symbols: [[/\b(Prophet|Messenger(?: of Allah)?|Muhammad)\s*(?:[#2&%@]{1,2}[¢g]?|#%|3%|&%|#¢|3g)(?=[\s,.;:)”"]|$)/g, '$1 ﷺ']],
       chapterSections: FI_SECTIONS,
+      // Vol. 5: a resolution printed under the banner "One of the Resolutions of the Fiqh Academy", with no signature.
+      // Vol. 6: an unsigned Fiqh Council resolution in the Book of Oaths.
+      headingScholars: [
+        [/^The Ruling on the Marriage of a Disbeliever to a Muslim Woman and the Marriage of a Muslim Man to a Disbelieving Woman$/i, 'The Islamic Fiqh Council'],
+        [/^Resolutions of the Fiqh Council on Placing the Hand on the Tawrah/i, 'The Islamic Fiqh Council'],
+      ],
     }),
   ),
   {

@@ -115,7 +115,9 @@ export async function readPages(pdf: string, _slug: string, opts: { ocr?: boolea
   const workers = Array.from({ length: Math.max(2, (await import('node:os')).cpus().length - 2) }, async () => {
     while (next <= total) {
       const p = next++
-      pages[p - 1] = await ocrPage(pdf, p, path.join(dir, `${String(p).padStart(4, '0')}.tsv`))
+      const read = path.join(IMPORTS, 'transcribed', path.basename(pdf, '.pdf'), `${p}.txt`)
+      // A page read by Claude from the scan (scripts/books/transcribe.ts or by hand) replaces the OCR.
+      pages[p - 1] = existsSync(read) ? readFileSync(read, 'utf8') : await ocrPage(pdf, p, path.join(dir, `${String(p).padStart(4, '0')}.tsv`))
       opts.onProgress?.(++done, total)
     }
   })

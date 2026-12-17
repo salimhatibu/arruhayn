@@ -1,5 +1,5 @@
 const WINDOW_MS = 60_000
-const ACTIVE_MS = 70_000
+const ACTIVE_MS = 40_000
 
 export async function recordPresence(db: D1Database, token: string, ipHash: string, now: number) {
   const windowStart = Math.floor(now / WINDOW_MS) * WINDOW_MS
@@ -9,7 +9,7 @@ export async function recordPresence(db: D1Database, token: string, ipHash: stri
     RETURNING hits
   `).bind(ipHash, windowStart).first<{ hits: number }>()
   if (!limit) throw new Error('Presence rate limit did not return a result')
-  if (limit.hits > 20) return null
+  if (limit.hits > 40) return null
 
   const [write, count] = await db.batch<{ live: number }>([
     db.prepare(`

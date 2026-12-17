@@ -360,7 +360,7 @@ const en = {
     startOver: 'Start over',
     openPage: 'Open its page',
     collection: 'The recordings',
-    collectionIntro: 'Past classes on marriage. Choose one and press play.',
+    collectionIntro: 'Past classes. Choose one and press play.',
     listened: (a: number, b: number) => `${a} / ${b} listened`,
     allTopics: 'All',
     seek: 'Position in the recording',

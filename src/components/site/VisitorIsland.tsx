@@ -29,7 +29,7 @@ export function VisitorIsland({ locale }: { locale: Locale }) {
       }
     }
     void heartbeat()
-    const timer = window.setInterval(heartbeat, 25_000)
+    const timer = window.setInterval(heartbeat, 15_000)
     document.addEventListener('visibilitychange', heartbeat)
     return () => {
       active = false

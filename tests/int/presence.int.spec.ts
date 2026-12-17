@@ -64,7 +64,7 @@ describe('visitor presence', () => {
     expect((await heartbeat('192.0.2.1', undefined, { origin: 'https://other.test' })).status).toBe(403)
     expect((await heartbeat('192.0.2.1', undefined, { 'user-agent': 'Some search crawler bot' })).status).toBe(204)
     let cookie: string | undefined
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 40; i++) {
       const response = await heartbeat('192.0.2.1', cookie)
       expect(response.status).toBe(200)
       cookie = response.headers.get('set-cookie')?.split(';')[0]

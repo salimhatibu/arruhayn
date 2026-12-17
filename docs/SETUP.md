@@ -152,6 +152,10 @@ its series unless another series is selected; linked recordings and their class 
 Only published recordings and non-cancelled classes appear on the public series pages. Deleting a
 series unlinks its classes and recordings without deleting them.
 
+To add artwork, choose **Cover** on a class, recording, or series and upload an image or select
+one from Media. Covers appear on the Duroos and series shelves; items without artwork use a
+default cover.
+
 ## 4. Email (Resend)
 
 Confirmation emails, newsletter issues, and staff password resets all go out through

@@ -38,6 +38,7 @@ export default async function StaticPage({ params }: Props) {
       ) : (
         <p className="prose">{d.hero.body}</p>
       )}
+      {page === 'privacy' ? <p className="prose">{d.visitors.privacy}</p> : null}
     </article>
   )
 }

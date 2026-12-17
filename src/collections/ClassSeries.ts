@@ -21,5 +21,6 @@ export const ClassSeries: CollectionConfig = {
   fields: [
     { name: 'title', type: 'text', required: true, localized: true },
     { name: 'description', type: 'textarea', localized: true },
+    { name: 'cover', type: 'upload', relationTo: 'media', filterOptions: { mimeType: { like: 'image/' } }, admin: { description: 'Optional cover image for the series.' } },
   ],
 }

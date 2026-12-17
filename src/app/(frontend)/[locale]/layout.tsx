@@ -8,6 +8,7 @@ import { Header } from '@/components/site/Header'
 import { LiveBanner } from '@/components/site/LiveBanner'
 import { Motion } from '@/components/site/Motion'
 import { NewsletterPopup } from '@/components/site/NewsletterPopup'
+import { VisitorIsland } from '@/components/site/VisitorIsland'
 import { fontVariables } from '@/fonts'
 import { dir, isLocale, LOCALES, t } from '@/i18n/dictionary'
 import { turnstileSiteKey } from '@/lib/turnstile'
@@ -51,6 +52,7 @@ export default async function LocaleLayout({ children, params }: Props) {
         <main id="content">{children}</main>
         <Footer locale={locale} />
         <NewsletterPopup locale={locale} siteKey={turnstileSiteKey()} />
+        <VisitorIsland locale={locale} />
         <Motion />
       </body>
     </html>

@@ -370,6 +370,10 @@ export interface Class {
   id: number;
   title: string;
   description?: string | null;
+  /**
+   * Optional cover image shown on the class shelf.
+   */
+  cover?: (number | null) | Media;
   series?: (number | null) | ClassSery;
   /**
    * Optional: the episode’s position in the series.
@@ -411,6 +415,26 @@ export interface Class {
   createdAt: string;
 }
 /**
+ * Images and files used on the site.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media".
+ */
+export interface Media {
+  id: number;
+  alt: string;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+}
+/**
  * Group live classes and published recordings into a series. Deleting a series unlinks its classes and recordings without deleting them.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -420,6 +444,10 @@ export interface ClassSery {
   id: number;
   title: string;
   description?: string | null;
+  /**
+   * Optional cover image for the series.
+   */
+  cover?: (number | null) | Media;
   updatedAt: string;
   createdAt: string;
 }
@@ -459,26 +487,6 @@ export interface Newsletter {
   emailedAt?: string | null;
   updatedAt: string;
   createdAt: string;
-}
-/**
- * Images and files used on the site.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media".
- */
-export interface Media {
-  id: number;
-  alt: string;
-  _objectKey?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
 }
 /**
  * Short announcements for the news page.
@@ -618,6 +626,10 @@ export interface Recording {
   id: number;
   title: string;
   description?: string | null;
+  /**
+   * Optional cover image shown on the class shelf.
+   */
+  cover?: (number | null) | Media;
   /**
    * The name shown in the library. Anyone can be named here; they need no account. Left empty, the uploader's name is used.
    */
@@ -1406,6 +1418,7 @@ export interface GlossarySelect<T extends boolean = true> {
 export interface ClassesSelect<T extends boolean = true> {
   title?: T;
   description?: T;
+  cover?: T;
   series?: T;
   episodeNumber?: T;
   speaker?: T;
@@ -1429,6 +1442,7 @@ export interface ClassesSelect<T extends boolean = true> {
 export interface ClassSeriesSelect<T extends boolean = true> {
   title?: T;
   description?: T;
+  cover?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1449,6 +1463,7 @@ export interface ClassJoinsSelect<T extends boolean = true> {
 export interface RecordingsSelect<T extends boolean = true> {
   title?: T;
   description?: T;
+  cover?: T;
   speaker?: T;
   teacher?: T;
   class?: T;

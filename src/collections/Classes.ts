@@ -22,6 +22,7 @@ export const Classes: CollectionConfig = {
   fields: [
     { name: 'title', type: 'text', required: true, localized: true },
     { name: 'description', type: 'textarea', localized: true },
+    { name: 'cover', type: 'upload', relationTo: 'media', filterOptions: { mimeType: { like: 'image/' } }, admin: { description: 'Optional cover image shown on the class shelf.' } },
     { name: 'series', type: 'relationship', relationTo: 'class-series', index: true, admin: { position: 'sidebar' } },
     { name: 'episodeNumber', type: 'number', min: 1, admin: { position: 'sidebar', description: 'Optional: the episode’s position in the series.' } },
     {

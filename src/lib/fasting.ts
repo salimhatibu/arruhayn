@@ -23,7 +23,8 @@ const MUHARRAM = 1
 const SHABAN = 8
 
 const T = {
-  monThu: { en: 'Monday and Thursday fast', ar: 'صيام الاثنين والخميس' },
+  monday: { en: 'Monday fast', ar: 'صيام الاثنين' },
+  thursday: { en: 'Thursday fast', ar: 'صيام الخميس' },
   white: { en: 'White days fast', ar: 'صيام الأيام البيض' },
   dhulHijjah: { en: 'First nine days of Dhul Hijjah', ar: 'صيام العشر من ذي الحجة' },
   arafah: { en: 'Day of Arafah', ar: 'يوم عرفة' },
@@ -99,7 +100,7 @@ export function fastingDays(start: Date, end: Date, overrides: MonthStart[] = []
 
     const weekday = date.getUTCDay()
     if (weekday === 1 || weekday === 4) {
-      add('mon-thu', 'sunnah', T.monThu)
+      add('mon-thu', 'sunnah', weekday === 1 ? T.monday : T.thursday)
       // The weekly fast doesn't depend on the moon.
       out[out.length - 1].expected = false
     }

@@ -12,6 +12,8 @@ import * as migration_20261129_060940_matchmaking from './20261129_060940_matchm
 import * as migration_20261210_071017_trust_questions_books from './20261210_071017_trust_questions_books';
 import * as migration_20261212_162929_fatwa_library from './20261212_162929_fatwa_library';
 import * as migration_20261216_040424_class_series from './20261216_040424_class_series';
+import * as migration_20261216_045130_class_covers from './20261216_045130_class_covers';
+import * as migration_20261216_093000_presence from './20261216_093000_presence';
 
 export const migrations = [
   {
@@ -82,6 +84,16 @@ export const migrations = [
   {
     up: migration_20261216_040424_class_series.up,
     down: migration_20261216_040424_class_series.down,
-    name: '20261216_040424_class_series'
+    name: '20261216_040424_class_series',
+  },
+  {
+    up: migration_20261216_045130_class_covers.up,
+    down: migration_20261216_045130_class_covers.down,
+    name: '20261216_045130_class_covers'
+  },
+  {
+    up: migration_20261216_093000_presence.up,
+    down: migration_20261216_093000_presence.down,
+    name: '20261216_093000_presence',
   },
 ];

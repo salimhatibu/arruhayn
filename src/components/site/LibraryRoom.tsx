@@ -18,7 +18,7 @@ export async function LibraryRoom({ locale, selectedId, topic: topicSlug }: { lo
   const where: Where = { status: { equals: 'published' } }
   if (topic) where.topics = { contains: topic.id }
   const [found, all] = await Promise.all([
-    payload.find({ collection: 'recordings', locale, where, sort: '-publishedAt', limit: 200, depth: 1 }),
+    payload.find({ collection: 'recordings', locale, where, sort: '-publishedAt', pagination: false, depth: 1 }),
     payload.find({ collection: 'recordings', where: { status: { equals: 'published' } }, pagination: false, depth: 0, select: { topics: true } }),
   ])
   const used = new Set(all.docs.flatMap((r) => (r.topics ?? []).map((tp) => (typeof tp === 'object' ? tp.id : tp))))
@@ -63,13 +63,12 @@ export async function LibraryRoom({ locale, selectedId, topic: topicSlug }: { lo
           <path d="M10 1v18M1 10h18M4 4l12 12M16 4 4 16" stroke="currentColor" strokeWidth="1" strokeLinecap="round" />
         </svg>
         <p className="section-kicker">
-          {L.kicker} · <span lang={locale === 'ar' ? 'en' : 'ar'}>{locale === 'ar' ? 'The library' : 'المكتبة'}</span>
+          {L.kicker} · <span lang={locale === 'ar' ? 'en' : 'ar'}>{locale === 'ar' ? 'Duroos' : 'الدروس'}</span>
         </p>
         <h1>
           {L.headline[0]} <em>{L.headline[1]}</em>
         </h1>
         <p className="section-deck">{L.intro}</p>
-        <p><Link className="btn secondary small" href={`/${locale}/library/series`}>{L.series} →</Link></p>
         {used.size ? (
           <nav className="library-topics" aria-label={d.topics}>
             <Link className="chip-paper" href={`/${locale}/library`} aria-current={!topic}>
@@ -85,6 +84,16 @@ export async function LibraryRoom({ locale, selectedId, topic: topicSlug }: { lo
           </nav>
         ) : null}
       </header>
+      <div className="series-link-row">
+        <Link className="series-link" href={`/${locale}/library/series`}>
+          <span className="series-link-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M4.5 5.5c2.8-.9 5.3-.5 7.5 1.2 2.2-1.7 4.7-2.1 7.5-1.2v12c-2.8-.9-5.3-.5-7.5 1.2-2.2-1.7-4.7-2.1-7.5-1.2zM12 6.7v12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
+          <span className="series-link-copy"><span className="series-link-title">{L.series}</span><small>{L.seriesIntro}</small></span>
+        </Link>
+      </div>
       {recordings.length ? (
         <ListeningRoom recordings={recordings} initialId={selectedId} locale={locale} />
       ) : (

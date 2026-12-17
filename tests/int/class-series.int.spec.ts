@@ -2,6 +2,7 @@
 import { sqliteD1Adapter, type MigrateUpArgs } from '@payloadcms/db-d1-sqlite'
 import { drizzle } from '@payloadcms/db-d1-sqlite/drizzle/d1'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
+import { JSDOM } from 'jsdom'
 import { buildConfig, getPayload, type CollectionConfig, type Payload } from 'payload'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -11,12 +12,15 @@ import SeriesPage from '@/app/(frontend)/[locale]/library/series/page'
 import SeriesDetailPage from '@/app/(frontend)/[locale]/library/series/[id]/page'
 import { Classes } from '@/collections/Classes'
 import { ClassSeries } from '@/collections/ClassSeries'
+import { Media } from '@/collections/Media'
 import { Recordings } from '@/collections/Recordings'
+import { LibraryRoom } from '@/components/site/LibraryRoom'
 import { getSeriesEpisodes } from '@/lib/class-series'
-import { getPayloadClient } from '@/lib/payload'
+import { getPayloadClient, getTopics } from '@/lib/payload'
 import { down, up } from '@/migrations/20261216_040424_class_series'
+import { down as downCovers, up as upCovers } from '@/migrations/20261216_045130_class_covers'
 
-vi.mock('@/lib/payload', () => ({ getPayloadClient: vi.fn() }))
+vi.mock('@/lib/payload', () => ({ getPayloadClient: vi.fn(), getTopics: vi.fn() }))
 
 const stub = (slug: string): CollectionConfig => ({ slug, fields: [{ name: 'name', type: 'text' }] })
 let payload: Payload
@@ -32,13 +36,16 @@ beforeAll(async () => {
     admin: { user: 'users' },
     collections: [
       { slug: 'users', auth: true, fields: [{ name: 'name', type: 'text' }, { name: 'roles', type: 'select', hasMany: true, options: ['admin', 'teacher'] }] },
-      stub('topics'), stub('questions'), stub('class-joins'), ClassSeries, Classes, Recordings,
+      stub('topics'), stub('questions'), stub('class-joins'),
+      { ...Media, fields: [...Media.fields, { name: '_objectKey', type: 'text' }] },
+      ClassSeries, Classes, Recordings,
     ],
     editor: lexicalEditor(),
     localization: { locales: ['en', 'ar'], defaultLocale: 'en', fallback: true },
     db: sqliteD1Adapter({ binding: proxy.env.D1 }),
   }) })
   vi.mocked(getPayloadClient).mockResolvedValue(payload)
+  vi.mocked(getTopics).mockResolvedValue([])
 }, 60_000)
 
 afterAll(async () => {
@@ -54,28 +61,67 @@ describe('class series', () => {
     const makeClass = (title: string, series: number, status: 'scheduled' | 'cancelled', episodeNumber?: number) =>
       payload.create({ collection: 'classes', data: { title, teacher: user.id, startsAt: '2026-01-01T10:00:00Z', series, status, episodeNumber } })
     const live = await makeClass('Live lesson', a.id, 'scheduled', 2)
+    const classOnly = await makeClass('Upcoming lesson', a.id, 'scheduled', 3)
     const cancelled = await makeClass('Cancelled lesson', a.id, 'cancelled')
     const other = await makeClass('Other series lesson', b.id, 'scheduled')
     const recording = (title: string, data: { series?: number; class?: number; status: 'draft' | 'published'; episodeNumber?: number }) =>
       payload.create({ collection: 'recordings', data: { title, teacher: user.id, fileKey: `${title}.mp3`, ...data } })
     const inherited = await recording('Live audio', { class: live.id, status: 'published' })
+    const secondPart = await recording('Live audio part two', { class: live.id, status: 'published' })
     await recording('Draft audio', { series: a.id, status: 'draft' })
     await recording('Cancelled audio', { class: cancelled.id, status: 'published' })
     const first = await recording('Uploaded episode', { series: a.id, status: 'published', episodeNumber: 1 })
     const conflict = await recording('Moved audio', { class: other.id, series: a.id, status: 'published' })
+    await database.batch([
+      database.prepare("INSERT INTO media (id, filename, mime_type) VALUES (9000, 'test-cover.png', 'image/png')"),
+      database.prepare("INSERT INTO media_locales (alt, _locale, _parent_id) VALUES ('Cover', 'en', 9000)"),
+      database.prepare("UPDATE class_series SET created_at = '2025-01-01T00:00:00.000Z' WHERE id = ?").bind(a.id),
+      database.prepare("UPDATE class_series SET created_at = '2026-01-01T00:00:00.000Z' WHERE id = ?").bind(b.id),
+    ])
+    await payload.update({ collection: 'class-series', id: a.id, data: { cover: 9000 } })
+    await payload.update({ collection: 'classes', id: live.id, data: { cover: 9000 } })
+    await payload.update({ collection: 'recordings', id: first.id, data: { cover: 9000 } })
     const episodes = await getSeriesEpisodes(payload, 'en', a.id)
-    expect(episodes.map((e) => e.number)).toEqual([1, 2, null])
+    expect(episodes.map((e) => e.number)).toEqual([1, 2, 3, null])
     expect(episodes[0].recordings.map((r) => r.id)).toEqual([first.id])
     expect(episodes[1].class?.id).toBe(live.id)
-    expect(episodes[1].recordings.map((r) => r.id)).toEqual([inherited.id])
-    expect(episodes[2].class).toBeUndefined()
-    expect(episodes[2].recordings[0].id).toBe(conflict.id)
+    expect(episodes[1].recordings.map((r) => r.id)).toEqual([inherited.id, secondPart.id])
+    expect(episodes[2].class?.id).toBe(classOnly.id)
+    expect(episodes[3].class).toBeUndefined()
+    expect(episodes[3].recordings[0].id).toBe(conflict.id)
     expect((await getSeriesEpisodes(payload, 'en', b.id)).flatMap((e) => e.recordings)).toHaveLength(0)
 
     const html = renderToStaticMarkup(await SeriesDetailPage({ params: Promise.resolve({ locale: 'en', id: String(a.id) }) }))
     const index = renderToStaticMarkup(await SeriesPage({ params: Promise.resolve({ locale: 'en' }) }))
     expect(index).toContain(`/en/library/series/${a.id}`)
-    expect(html).toContain('Uploaded episode')
+    expect(index).not.toContain('/media/test-cover.png')
+    expect(index).not.toContain('class-shelf')
+    const seriesLinks = [...new JSDOM(index).window.document.querySelectorAll('.series-episodes a')]
+    expect(seriesLinks.map((link) => link.getAttribute('href'))).toEqual([`/en/library/series/${b.id}`, `/en/library/series/${a.id}`])
+    expect(html).not.toContain('/media/test-cover.png')
+    expect(html).not.toContain('class-shelf')
+    const document = new JSDOM(html).window.document
+    const rows = [...document.querySelectorAll('.series-episodes > li')]
+    expect(rows.map((row) => row.querySelector('.series-episode-number')?.textContent)).toEqual(['Episode 1', 'Episode 2', 'Episode 3', 'Episode 4'])
+    expect(rows.every((row) => row.textContent?.includes('Teacher'))).toBe(true)
+    expect(rows[0].querySelector('.series-episode-main')?.getAttribute('href')).toBe(`/en/library/${first.id}`)
+    expect(rows[1].querySelector('.series-episode-main')?.getAttribute('href')).toBe(`/en/library/${inherited.id}`)
+    expect(rows[1].querySelector(`a[href="/en/library/${secondPart.id}"]`)).not.toBeNull()
+    expect(rows[1].querySelector(`a[href="/en/live/${live.id}"]`)).not.toBeNull()
+    expect(rows[2].querySelector('.series-episode-main')?.getAttribute('href')).toBe(`/en/live/${classOnly.id}`)
+    await database.batch([
+      database.prepare("INSERT INTO media (id, filename, mime_type, _objectkey) VALUES (9001, 'new cover.png', 'image/png', 'upload-id')"),
+      database.prepare("INSERT INTO media_locales (alt, _locale, _parent_id) VALUES ('New cover', 'en', 9001)"),
+    ])
+    await payload.update({ collection: 'class-series', id: a.id, data: { cover: 9001 } })
+    const updatedIndex = renderToStaticMarkup(await SeriesPage({ params: Promise.resolve({ locale: 'en' }) }))
+    expect(updatedIndex).not.toContain('/media/upload-id/new%20cover.png')
+    const library = renderToStaticMarkup(await LibraryRoom({ locale: 'en' }))
+    expect(library).toContain('room-layout')
+    expect(new JSDOM(library).window.document.querySelector('.series-link')?.getAttribute('href')).toBe('/en/library/series')
+    expect(library).toContain('<audio')
+    expect(library).not.toContain('class-shelf')
+    expect(library).not.toContain('shelf-details')
     expect(html).toContain(`/en/library/${inherited.id}`)
     expect(html).toContain(`/en/live/${live.id}`)
     expect(html).not.toContain('Draft audio')
@@ -130,6 +176,30 @@ UPDATE recordings SET series_id = 1 WHERE id = 1;`)
       await down(args)
       expect((await proxy.env.D1.prepare('SELECT title FROM classes WHERE id = 1').first())?.title).toBe('class')
       expect((await proxy.env.D1.prepare('SELECT title FROM recordings WHERE id = 1').first())?.title).toBe('recording')
+    } finally {
+      await proxy.dispose()
+    }
+  }, 60_000)
+
+  it('adds and rolls back image references while preserving existing rows', async () => {
+    const proxy = await getPlatformProxy<{ D1: D1Database }>({ persist: false, remoteBindings: false })
+    try {
+      await proxy.env.D1.exec(`CREATE TABLE media (id INTEGER PRIMARY KEY);
+CREATE TABLE classes (id INTEGER PRIMARY KEY, title TEXT);
+CREATE TABLE recordings (id INTEGER PRIMARY KEY, title TEXT);
+CREATE TABLE class_series (id INTEGER PRIMARY KEY, title TEXT);
+INSERT INTO media VALUES (1);
+INSERT INTO classes VALUES (1, 'class');
+INSERT INTO recordings VALUES (1, 'recording');
+INSERT INTO class_series VALUES (1, 'series');`)
+      const args = { db: drizzle(proxy.env.D1) } as MigrateUpArgs
+      await upCovers(args)
+      await proxy.env.D1.exec('UPDATE classes SET cover_id=1; UPDATE recordings SET cover_id=1; UPDATE class_series SET cover_id=1; DELETE FROM media WHERE id=1;')
+      expect((await proxy.env.D1.prepare('SELECT cover_id FROM classes').first())?.cover_id).toBeNull()
+      await downCovers(args)
+      expect((await proxy.env.D1.prepare('SELECT title FROM classes').first())?.title).toBe('class')
+      expect((await proxy.env.D1.prepare('SELECT title FROM recordings').first())?.title).toBe('recording')
+      expect((await proxy.env.D1.prepare('SELECT title FROM class_series').first())?.title).toBe('series')
     } finally {
       await proxy.dispose()
     }

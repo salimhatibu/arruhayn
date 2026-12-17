@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { buildMatchQuery, normalize } from '@/lib/arabic'
-import { fastingDays, islamicDates, mondayThursdayExceptions } from '@/lib/fasting'
+import { fastNotice, fastingDays, islamicDates, mondayThursdayExceptions } from '@/lib/fasting'
 import { addDays, isoDay, toGregorian, toHijri, umalqura, umalquraMonthStart, utcDay } from '@/lib/hijri'
 import { buildCalendar, foldLine } from '@/lib/ics'
 import { safeHref, textDir } from '@/lib/format'
@@ -62,6 +62,14 @@ describe('fasting', () => {
     const ex = mondayThursdayExceptions(start, end)
     expect(ex.length).toBeGreaterThan(5)
     for (const d of ex) expect([1, 4]).toContain(utcDay(d).getUTCDay())
+  })
+
+  it('names the specific weekday in weekly fasting reminders', () => {
+    const monday = fastingDays(utcDay('2026-12-14'), utcDay('2026-12-14')).find((e) => e.key.startsWith('mon-thu'))
+    const thursday = fastingDays(utcDay('2026-12-17'), utcDay('2026-12-17')).find((e) => e.key.startsWith('mon-thu'))
+    expect(monday?.title).toEqual({ en: 'Monday fast', ar: 'صيام الاثنين' })
+    expect(thursday?.title).toEqual({ en: 'Thursday fast', ar: 'صيام الخميس' })
+    expect(fastNotice(utcDay('2026-12-16'))?.entry.title.en).toBe('Thursday fast')
   })
 
   it('marks the main Islamic dates once each', () => {

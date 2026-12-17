@@ -70,7 +70,8 @@ The dashboard steps (live classes, recording uploads, your own domain, email) ar
   guest, without them needing an account. Create a **Class series**, then choose it on each class or
   recording and optionally set an episode number. A recording linked to a class inherits its series
   unless another series is selected. Only published recordings appear publicly; deleting a series
-  unlinks its classes and recordings without deleting them.
+  unlinks its classes and recordings without deleting them. Add an optional image cover to a
+  series, class, or recording to display it on the Duroos shelves.
 - Newsletter issues are emailed to confirmed subscribers in the language each chose, with an
   unsubscribe link in every one. Sign-ups confirm by email first, and staff can reset their own
   password from the sign-in screen. Sending needs a Resend key and a switch in Site settings.

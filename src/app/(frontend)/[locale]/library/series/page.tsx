@@ -16,18 +16,20 @@ export default async function SeriesPage({ params }: Props) {
   const { locale } = await params
   const L = t(locale).library
   const payload = await getPayloadClient()
-  const series = await payload.find({ collection: 'class-series', locale, pagination: false, depth: 0 })
+  const series = await payload.find({ collection: 'class-series', locale, pagination: false, depth: 0, sort: ['-createdAt', '-id'] })
   return (
     <div className="wrap reading">
       <p><Link href={`/${locale}/library`}>{L.title} →</Link></p>
       <h1>{L.series}</h1>
       <p className="muted">{L.seriesIntro}</p>
       {series.docs.length ? (
-        <ul className="list">
+        <ul className="series-episodes">
           {series.docs.map((s) => (
-            <li key={s.id}>
-              <Link className="title" href={`/${locale}/library/series/${s.id}`} {...textDir(s.title, locale)}>{s.title}</Link>
-              {s.description ? <p {...textDir(s.description, locale)}>{s.description}</p> : null}
+            <li className="series-episode" key={s.id}>
+              <Link className="series-episode-main" href={`/${locale}/library/series/${s.id}`}>
+                <span className="series-episode-number" {...textDir(s.title, locale)}>{s.title}</span>
+                <span className="series-episode-action">{L.open} <span aria-hidden="true">→</span></span>
+              </Link>
             </li>
           ))}
         </ul>

@@ -20,6 +20,8 @@ type Props = {
   searchParams: Promise<{ topic?: string; scholar?: string; page?: string; q?: string }>
 }
 
+const FATWAS_PER_PAGE = 51
+
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { locale } = await params
   const { q } = await searchParams
@@ -68,7 +70,7 @@ export default async function FatwasPage({ params, searchParams }: Props) {
     let result: { docs: Fatwa[]; page?: number; totalPages: number }
     if (topic) {
       // A category shows the fatwas in it and in everything inside it.
-      const found = await fatwaPageInTopic(topic.id, page, 20, scholar?.id)
+      const found = await fatwaPageInTopic(topic.id, page, FATWAS_PER_PAGE, scholar?.id)
       const docs = found.ids.length
         ? (await payload.find({ collection: 'fatwas', locale, where: { id: { in: found.ids } }, limit: found.ids.length, depth: 1 })).docs
         : []
@@ -77,7 +79,7 @@ export default async function FatwasPage({ params, searchParams }: Props) {
     } else {
       const where: Where = { ...published }
       if (scholar) where.scholar = { equals: scholar.id }
-      result = await payload.find({ collection: 'fatwas', locale, where, sort: '-number', limit: 20, page, depth: 1 })
+      result = await payload.find({ collection: 'fatwas', locale, where, sort: '-number', limit: FATWAS_PER_PAGE, page, depth: 1 })
     }
     // A page past the end (an old link, a typed URL) goes to the last page rather than claiming
     // there are no fatwas.

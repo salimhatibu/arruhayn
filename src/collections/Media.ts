@@ -29,7 +29,9 @@ export const Media: CollectionConfig = {
     afterRead: [
       ({ doc }) => {
         // Files are served by the public Worker's /media route rather than Payload's /api.
-        if (doc?.filename) doc.url = `/media/${encodeURIComponent(doc.filename)}`
+        if (doc?.filename) {
+          doc.url = `/media/${[doc._objectKey, doc.filename].filter(Boolean).map(encodeURIComponent).join('/')}`
+        }
         return doc
       },
     ],

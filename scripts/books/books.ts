@@ -6,6 +6,15 @@ import type { StyleRules } from './pages'
 
 // Fatawa Islamiyah's running headers name each part of a volume.
 const FI_SECTIONS: [RegExp, string[]][] = [
+  // Vol. 8
+  [/^Jihad, Da.?wah and Commanding Good$/i, ['knowledge-and-dawah']],
+  [/^Rulings For (Employees|Teachers)/i, ['transactions']],
+  [/^Bribery and its Effects$|^The Orphan.?s Wealth$|^The Lottery$/i, ['transactions']],
+  [/^Dreams and Visions$|^Mental Illness and Whisperings|^The Evil Eye and Possession|^Some False Beliefs$/i, ['aqeedah']],
+  [/^Pictures, the Media|^Cosmetic Surgery|^Rulings Regarding the Beard$|^Rulings on Sports and Games$|^Rulings Regarding Animals$/i, ['food-dress-and-lifestyle']],
+  [/^Issues Regarding Circumcision$/i, ['purification']],
+  [/^Child Rearing and/i, ['family']],
+  [/^Backbiting, Slander|^Masturbation$|^Concerning Some Words|^Collection of Various Topics$|^Resolutions From the Fiqh Council$/i, ['manners-and-society']],
   [/Qur.?an|Tafsir/i, ['quran']],
   [/Hadith/i, ['hadith']],
   [/Tawheed|Tawhid|Creed|Belief|Faith|Aqeedah|Aqidah|Shirk|Kufr|Disbelie|Innovation|Bid|Names|Attributes|Unseen|Prophet|Angels|'Isa|Messiah|Sects|Movements/i, ['aqeedah']],
@@ -71,7 +80,7 @@ export type Book = {
   rules?: [RegExp, string[]][] // title or question -> topics, before the keyword match
   stop?: RegExp // a line after which text is not part of a fatwa (until the next question)
   endOfAnswer?: [RegExp, string | null] // a line that closes an answer, and the scholar it implies
-  headingScholars?: [RegExp, string][] // unsigned pieces whose scholar the book names elsewhere (e.g. a section banner): title -> scholar
+  headingScholars?: [RegExp, string | null][] // unsigned pieces whose scholar the book names elsewhere (e.g. a section banner): title -> scholar; null keeps a piece unsigned
   defaultChapter?: string
   headings?: boolean // false: never use the text before a question as its title
   dropArabic?: boolean
@@ -390,7 +399,7 @@ export const BOOKS: Book[] = [
       headerChapter: /^(?!Contents|Fatawa Islamiyah)(['‘’]?[A-Z][A-Za-z’'‘ ,&\-]{3,48}?)\s*[_\-—.;:|]*\s*\d{1,3}$/,
       question: /^\0/,
       answer: /^\0/,
-      attribution: /^[\s.:_,;|‘'"]*(?:Ash-?\s?Shaykh\s+|Shaikh\s+)?(The Chairman ['‘]?Abdullah bin Humaid\b.*|Ibn [‘'“"]{0,2}Uthai?m(?:ee|i)n|Muhammad (?:bin )?As-Salih Al-['‘]?Uthai?m(?:ee|i)n|Ibn Baa?z|['‘]?Abdul-['‘]?Aziz (?:bin ['‘]?Abdullah )?bin Baz|Ibn Jibree?n|The\.? Permanent:? Committee(?: for [A-Za-z ]{0,50})?|The Senior Scholars Board|(?:The )?(?:Council|Board) of (?:the )?Senior Scholars|Shaykh (?:(?!\b(?:may|to|give|asked|said|was|is|the|us)\b)[^,—]){4,60}|Ibn Taymiyyah|Al-?Albani|Al-?Fawzan|(?:Shaykh )?Salih Al-Fawzan|Muhammad bin Ibraa?hee?m)\s*[.,]?$/,
+      attribution: /^[\s.:_,;|‘'"]*(?:Ash-?\s?Shaykh\s+|Shaikh\s+)?(The Chairman ['‘]?Abdullah bin Humaid\b.*|Ibn [‘'“"]{0,2}Uthai?m(?:ee|i)n|Muhammad (?:bin )?As-Salih Al-['‘]?Uthai?m(?:ee|i)n|Ibn Baa?z|['‘]?Abdul-['‘]?Aziz (?:bin ['‘]?Abdullah )?bin Baz|Ibn Jibree?n|The\.? Permanent:? Committee(?: for [A-Za-z ]{0,50})?|The Senior Scholars Board|(?:The )?(?:Council|Board) of (?:the )?Senior Scholars|Shaykh (?:(?!\b(?:may|to|give|asked|said|was|is|the|us|[Cc]larifies|[Aa]ddresses)\b)[^,—]){4,60}|Ibn Taymiyyah|Al-?Albani|Al-?Fawzan|(?:Shaykh )?Salih Al-Fawzan|Muhammad bin Ibraa?hee?m)\s*[.,]?$/,
       symbols: [[/\b(Prophet|Messenger(?: of Allah)?|Muhammad)\s*(?:[#2&%@]{1,2}[¢g]?|#%|3%|&%|#¢|3g)(?=[\s,.;:)”"]|$)/g, '$1 ﷺ']],
       chapterSections: FI_SECTIONS,
       // Vol. 5: a resolution printed under the banner "One of the Resolutions of the Fiqh Academy", with no signature.
@@ -398,6 +407,17 @@ export const BOOKS: Book[] = [
       headingScholars: [
         [/^The Ruling on the Marriage of a Disbeliever to a Muslim Woman and the Marriage of a Muslim Man to a Disbelieving Woman$/i, 'The Islamic Fiqh Council'],
         [/^Resolutions of the Fiqh Council on Placing the Hand on the Tawrah/i, 'The Islamic Fiqh Council'],
+        // Vol. 6: the answer quotes the Mufti's reply in full; the book signs nothing after it.
+        [/^The Islamic Method of Slaughtering Animals$/i, 'Shaykh Muhammad ibn Ibrahim Al ash-Shaykh'],
+        // Vol. 6: unsigned in the book.
+        [/^The Ruling on Eating Stolen Food$/i, null],
+        // Vol. 8: a journalism seminar answered by Ibn Baz; its questions run on to the last one and the book signs none of them.
+        [/^'Abdul-'Aziz bin Baz Addresses Students/i, 'Imam Ibn Baz'],
+        [/^What is the ruling of using a pseudonym/i, 'Imam Ibn Baz'],
+        // Vol. 8: Ibn Baz's statement on television, unsigned; the next question goes to Ibn 'Uthaimin.
+        [/^The Islamic Ruling on Television$/i, 'Imam Ibn Baz'],
+        // Vol. 8: the answer to the "'Abdul-Qawi" question carries no signature of its own.
+        [/^'Abdul-Qawi$/i, null],
       ],
     }),
   ),

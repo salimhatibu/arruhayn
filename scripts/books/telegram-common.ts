@@ -15,7 +15,30 @@ export const unescape = (s: string) =>
     .replace(/&nbsp;/g, ' ')
     .replace(/&amp;/g, '&')
 
+// A JSON export (result.json): the "Fatawa Boxes" channel, whose posts read "📩Question📩 … 📨Answered by📨 🎙Ash-Shaykh X ((حفظه الله)) …".
+// The channel's own markers are turned into the plain "Question:" / "Answered by X:" form the parser understands.
+function readJsonExport(file: string): Post[] {
+  const d = JSON.parse(readFileSync(file, 'utf8')) as { messages: { id: number; type: string; date: string; text: unknown }[] }
+  const posts: Post[] = []
+  for (const m of d.messages) {
+    if (m.type !== 'message') continue
+    let text = Array.isArray(m.text) ? m.text.map((p) => (typeof p === 'string' ? p : ((p as { text?: string }).text ?? ''))).join('') : String(m.text ?? '')
+    if (!text.trim()) continue
+    text = text
+      .replace(/[📩📨🎙📝▫️⤵️]/gu, '')
+      .replace(/^[ \t]*Questions?[ \t]*$/gim, 'Question:')
+      .replace(
+        /Answered by[ \t]*:?[ \t]*\n+\s*((?:Ash-)?Sh[a-z]{1,3}kh[\s\S]{3,140}?)\s*\(+\s*\(?\s*(?:حفظه|حظه|رحمه)[^)\n]*\)+/i,
+        (_m, name: string) => `Answered by ${name.replace(/\s+/g, ' ').trim()}:\n`,
+      )
+    const [y, mo, dd] = m.date.slice(0, 10).split('-')
+    posts.push({ id: m.id, date: `${dd}.${mo}.${y}`, text: text.trim() })
+  }
+  return posts
+}
+
 export function readExport(folder: string): Post[] {
+  if (folder.endsWith('.json')) return readJsonExport(folder)
   const files = readdirSync(folder)
     .filter((f) => /^messages\d*\.html$/.test(f))
     .sort((a, b) => Number(a.match(/\d+/)?.[0] ?? 1) - Number(b.match(/\d+/)?.[0] ?? 1))

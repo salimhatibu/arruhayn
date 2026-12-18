@@ -1325,3 +1325,11 @@ a.boxed:hover { background: var(--rust); color: #fff; }
 /* An ayah quoted in a fatwa, as text from quran.com. */
 .prose .ayah { font-family: var(--font-quran); font-size: 1.45em; line-height: 2.1; text-align: center; color: var(--ink); margin: 0.6em 0 0.8em; }
 .prose .ayah .ayah-ref { font-family: var(--font-ui); font-size: 0.5em; color: var(--muted); white-space: nowrap; direction: ltr; unicode-bidi: isolate; }
+
+/* Arabic quoted in a fatwa as printed (a hadith or a du'a) */
+.prose .arabic-quote {
+  font-family: var(--font-quran, 'Amiri Quran', 'Amiri', serif);
+  font-size: 1.3em;
+  line-height: 2;
+  text-align: right;
+}

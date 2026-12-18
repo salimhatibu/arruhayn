@@ -4,7 +4,7 @@
 //
 //   pnpm exec tsx scripts/books/extract.ts                  every book in scripts/books/books.ts
 //   pnpm exec tsx scripts/books/extract.ts family-deceased  one book
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { FATWA_TOPICS, type TopicSeed } from '../fatwa-topics'
@@ -27,7 +27,8 @@ export type Extracted = {
   topics: string[]
 }
 
-type Line = { text: string; page: string; chapter?: string; para?: boolean }
+// exact: read from the page by hand, so its paragraphs are the printed ones; head: a fatwa's heading.
+type Line = { text: string; page: string; chapter?: string; para?: boolean; exact?: boolean; head?: boolean }
 
 // ---------------------------------------------------------------- cleaning a page
 
@@ -46,7 +47,77 @@ const isJunk = (line: string) => {
   return words.length >= 4 && real / words.length < 0.35
 }
 
-function cleanPage(raw: string, pdfPage: number, book: Book): { lines: string[]; label: string; notes: Map<number, string>; chapter?: string } {
+// A page transcribed from the scan: "HEADER: running header | page number", paragraphs separated by blank
+// lines, Arabic passages as ⟪ar⟫…⟪/ar⟫ (or ⟪ar 24:2⟫ for an identified ayah), then "FOOTNOTES:" and "[n] text".
+// Arabic passages travel through the extractor like pictures (‹A›), carrying their text instead of a box.
+// An ayah written from the page is replaced by quran.com's text of the same words, so it is exact.
+let QURAN: Record<string, string> | null = null
+const arKey = (t: string) =>
+  t
+    .replace(/[ً-ٰٟۖ-ۭـ]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/[^ء-ي ]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+export const ayahWarnings: string[] = []
+function exactAyah(key: string, written: string): string {
+  QURAN ??= JSON.parse(readFileSync(path.join(IMPORTS, 'quran-imlaei.json'), 'utf8')) as Record<string, string>
+  const [ch, range] = key.split(':')
+  const [from, to = from] = range.split('-').map(Number)
+  const words: string[] = []
+  for (let v = from; v <= to; v++) words.push(...(QURAN[`${ch}:${v}`] ?? '').split(/\s+/).filter((w) => /[ء-ي]/.test(w)))
+  // A page read by hand writes "*" when the book prints the whole of the verses.
+  if (written.trim() === '*' && words.length) return words.join(' ')
+  const norm = words.map(arKey)
+  const mine = arKey(written).split(' ')
+  // The written words must be a run of the verse's words (a quote may be part of a verse).
+  for (let i = 0; i + mine.length <= norm.length; i++)
+    if (mine.every((w, k) => w === norm[i + k])) return words.slice(i, i + mine.length).join(' ')
+  ayahWarnings.push(`${key}: written text does not match quran.com — kept as written`)
+  return written
+}
+
+function readTranscribed(raw: string, pdfPage: number, book: Book): { lines: string[]; label: string; notes: Map<number, string>; chapter?: string; exact?: boolean; pdf?: number } {
+  const [head, ...rest] = raw.replace(/\r/g, '').split('\n')
+  const [headText, num] = head.replace(/^HEADER:\s*/, '').split(/\s*\|\s*/)
+  let chapter: string | undefined
+  const hm = book.headerChapter && headText ? `${headText} ${num ?? ''}`.trim().match(book.headerChapter) : null
+  if (hm) chapter = hm.slice(1).filter(Boolean).join(' ').trim()
+  // "CHAPTER: name" opens a chapter on a page whose running header does not name it.
+  const opens = rest.join('\n').match(/^\s*CHAPTER:\s*(.+)$/m)
+  if (opens) {
+    chapter = opens[1].trim()
+    rest.splice(rest.findIndex((l) => l.startsWith('CHAPTER:')), 1)
+  }
+  const label = /^\d+$/.test(num ?? '') ? num! : String(pdfPage - (book.pageOffset ?? 0))
+  const text = rest.join('\n')
+  const [body, foot = ''] = text.split(/^FOOTNOTES:\s*$/m)
+  const notes = new Map<number, string>()
+  let current = -1
+  for (const l of foot.split('\n').map((x) => x.trim()).filter(Boolean)) {
+    const m = l.match(/^\[?(\d{1,3})[\])]?\s+(.*)$/)
+    if (m) notes.set((current = Number(m[1])), m[2])
+    else if (current >= 0) notes.set(current, `${notes.get(current)} ${l}`)
+  }
+  const lines: string[] = []
+  const tagged = body.replace(/\[(\d{1,2})\]/g, (_, n: string) => `⟨fn:pdf${pdfPage}:${n}⟩`)
+  const paras = tagged.split(/\n\s*\n/).map((x) => x.replace(/\s*\n\s*/g, ' ').trim()).filter(Boolean)
+  for (const [i, para] of paras.entries()) {
+    const ar = para.match(/^⟪ar(?:\s+([\d:\-]+))?⟫\s*([\s\S]*?)\s*⟪\/ar⟫$/)
+    if (ar) lines.push(`‹A›T:${ar[1] ?? ''}:${encodeURIComponent(ar[1] ? exactAyah(ar[1], ar[2]) : ar[2])}`)
+    // "CONT: " marks a paragraph carried over from the previous page.
+    else if (para.startsWith('CONT: ')) lines.push(para.slice(6))
+    // The lines just above a question are its heading.
+    else if (/^Q:/.test(paras[i + 1] ?? '') && !/^(Q|A):/.test(para) && para.length < 200 && !/[a-z)]\.$/.test(para) && !/^[«{⟪]/.test(para)) lines.push(`‹H›${para}`)
+    else lines.push(`‹P›${para}`)
+  }
+  return { lines, label, notes, chapter, exact: true, pdf: pdfPage }
+}
+
+function cleanPage(raw: string, pdfPage: number, book: Book): { lines: string[]; label: string; notes: Map<number, string>; chapter?: string; exact?: boolean; pdf?: number } {
+  if (raw.startsWith('HEADER:')) return readTranscribed(raw, pdfPage, book)
   let lines = raw
     .split('\n')
     .flatMap((l) => {
@@ -105,7 +176,7 @@ function cleanPage(raw: string, pdfPage: number, book: Book): { lines: string[];
     })
   // Neighbouring unreadable lines become one image.
   for (let i = lines.length - 1; i > 0; i--) {
-    if (lines[i].startsWith('‹A›') && lines[i - 1].startsWith('‹A›')) {
+    if (/^‹A›\d/.test(lines[i]) && /^‹A›\d/.test(lines[i - 1])) {
       const [p, dpi, x1, y1, w1, h1] = lines[i - 1].slice(3).split(',').map(Number)
       const [, , x2, y2, w2, h2] = lines[i].slice(3).split(',').map(Number)
       const x = Math.min(x1, x2)
@@ -219,12 +290,21 @@ function paragraphs(lines: string[]): string[] {
   const width = lengths[Math.floor(lengths.length * 0.75)] || 60
   const out: string[] = []
   let cur = ''
-  for (const line of lines) {
+  for (let line of lines) {
+    // A line from a page read by hand carries over (\u0002) or starts a paragraph (\u0001); its breaks are exact.
+    const exact = /^[\u0001\u0002]/.test(line)
+    if (line.startsWith('\u0002')) line = line.slice(1)
+    if (line.startsWith('\u0001')) {
+      if (cur) out.push(cur)
+      cur = ''
+      line = line.slice(1)
+    }
     if (line.startsWith('‹A›')) {
       // An image of the original (Arabic) stands as its own paragraph.
       if (cur) out.push(cur)
       cur = ''
-      out.push(`‹IMG›${line.slice(3)}`)
+      const t = line.match(/^‹A›T:([\d:\-]*):(.*)$/)
+      out.push(t ? (t[1] ? `‹AYAH›${t[1]}›${decodeURIComponent(t[2])}` : `‹AR›${decodeURIComponent(t[2])}`) : `‹IMG›${line.slice(3)}`)
       continue
     }
     if (line.startsWith('‹F›')) {
@@ -250,13 +330,13 @@ function paragraphs(lines: string[]): string[] {
     else if (cur.endsWith('-')) cur += line
     else cur += ' ' + line
     // A short line that ends a sentence ends the paragraph.
-    if (/[.?!:"”’)\]]$/.test(line) && line.length < width * 0.8) {
+    if (!exact && /[.?!:"”’)\]]$/.test(line) && line.length < width * 0.8) {
       out.push(cur)
       cur = ''
     }
   }
   if (cur) out.push(cur)
-  return out.map((p) => (p.startsWith('‹IMG›') ? p : tidy(p))).filter(Boolean)
+  return out.map((p) => (/^‹(IMG|AYAH|AR)›/.test(p) ? p : tidy(p))).filter(Boolean)
 }
 
 // A bold question inside an answer that carries on from it: "But what if...", "Does this include...".
@@ -264,6 +344,7 @@ const FOLLOW_UP = /^(but|and|so|also|then|what if|what about|does this|do these|
 
 const tidy = (s: string) =>
   s
+    .replace(/[\u0001\u0002]/g, '')
     .replace(/\s+/g, ' ')
     // Arabic honorifics printed with a symbol font come out as private-use characters or as
     // nothing at all: "the prophet ()". After the Prophet's name it is ﷺ; elsewhere it is dropped.
@@ -342,7 +423,7 @@ const markParents = (list: TopicSeed[]) =>
   })
 markParents(FATWA_TOPICS)
 
-function classify(f: Pick<Extracted, 'title' | 'question' | 'answer' | 'chapter'>, book: Book): string[] {
+export function classify(f: Pick<Extracted, 'title' | 'question' | 'answer' | 'chapter'>, book: Book): string[] {
   for (const [re, slugs] of book.chapterTopics ?? []) if (re.test(f.chapter)) return slugs
   for (const [re, slugs] of book.rules ?? []) if (re.test(`${f.title}\n${f.question.join('\n')}`)) return slugs
   const sections = book.chapterSections?.find(([re]) => re.test(f.chapter))?.[1] ?? [book.section]
@@ -361,8 +442,9 @@ function classify(f: Pick<Extracted, 'title' | 'question' | 'answer' | 'chapter'
     const inBody = leaf.words.filter((w) => w.test(body)).length
     // One passing word in the answer alone says little.
     let score = inHead === 0 && inBody < 2 ? 0 : inHead * 3 + Math.min(inBody, 2)
-    if (score && home.has(leaf.slug)) score += 2
-    if (score > (best?.score ?? 0)) best = { slug: leaf.slug, score }
+    if (score && home.has(leaf.slug)) score += 3
+    // A tie goes to the chapter's own topics.
+    if (score > (best?.score ?? 0) || (score && score === best?.score && home.has(leaf.slug) && !home.has(best.slug))) best = { slug: leaf.slug, score }
   }
   const threshold = best && home.has(best.slug) ? 3 : 4
   return [best && best.score >= threshold ? best.slug : sections[0]]
@@ -370,7 +452,7 @@ function classify(f: Pick<Extracted, 'title' | 'question' | 'answer' | 'chapter'
 
 // ---------------------------------------------------------------- splitting into fatwas
 
-const titleFrom = (question: string[]) => {
+export const titleFrom = (question: string[]) => {
   const q = question
     .join(' ')
     .replace(/^(o |our )?(eminent|noble|respected|dear|honourable|honorable)( (shaykh|shaikh|sheikh))?[!,.:]?\s*/i, '')
@@ -394,11 +476,15 @@ export async function extractBook(book: Book): Promise<{ fatwas: Extracted[]; pr
   const to = Math.min(book.pages?.[1] ?? pages.length, pages.length)
   const cleaned = Array.from({ length: to - from + 1 }, (_, i) => cleanPage(pages[from + i - 1] ?? '', from + i, book))
   // A misread page number is put right from the gap between printed and PDF page numbers on most pages.
+  // Pages read by hand carry their printed number, so they set the gap when there are enough of them, and keep their own.
   const gaps = new Map<number, number>()
-  cleaned.forEach((c, i) => gaps.set(from + i - Number(c.label), (gaps.get(from + i - Number(c.label)) ?? 0) + 1))
+  const byHand = cleaned.filter((c) => c.exact).length >= 5
+  cleaned.forEach((c, i) => {
+    if (!byHand || c.exact) gaps.set(from + i - Number(c.label), (gaps.get(from + i - Number(c.label)) ?? 0) + 1)
+  })
   const gap = [...gaps].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 0
   cleaned.forEach((c, i) => {
-    if (from + i - Number(c.label) !== gap) c.label = String(from + i - gap)
+    if (!c.exact && from + i - Number(c.label) !== gap) c.label = String(from + i - gap)
   })
   if (book.headerChapter) {
     const counts = new Map<string, number>()
@@ -411,9 +497,14 @@ export async function extractBook(book: Book): Promise<{ fatwas: Extracted[]; pr
       c.chapter = carry = c.chapter ?? carry
     }
   }
+  const exactPages = new Set<string>()
   for (const page of cleaned) {
-    if (book.notesAreSources !== false) for (const [n, text] of page.notes) notes.set(`${page.label}:${n}`, text)
-    for (const text of page.lines) lines.push({ text: text.replace(/^‹P›/, ''), page: page.label, chapter: page.chapter, para: text.startsWith('‹P›') })
+    if (page.exact) exactPages.add(page.label)
+    if (page.exact) for (const [n, text] of page.notes) notes.set(`pdf${page.pdf}:${n}`, text)
+    // Footnotes read from the page itself are reliable even where OCR'd ones are not.
+    if (book.notesAreSources !== false || page.exact) for (const [n, text] of page.notes) notes.set(`${page.label}:${n}`, text)
+    for (const text of page.lines)
+      lines.push({ text: text.replace(/^‹[PH]›/, ''), page: page.label, chapter: page.chapter, para: /^‹[PH]›/.test(text), exact: page.exact, head: text.startsWith('‹H›') })
   }
 
   const toc = new Map<string, string>()
@@ -430,6 +521,8 @@ export async function extractBook(book: Book): Promise<{ fatwas: Extracted[]; pr
   const problems: string[] = []
   // Fatwas with no heading of their own continue the exchange before them.
   const followUps = new Set<Extracted>()
+  // Unsigned verdicts on read pages: one of a series of headed questions that is signed once, at the end.
+  const seriesParts = new Set<Extracted>()
   let chapter = book.defaultChapter ?? ''
   let chapterNext = false
   let pendingHeading: string[] = []
@@ -443,7 +536,7 @@ export async function extractBook(book: Book): Promise<{ fatwas: Extracted[]; pr
     const question = asked.filter((p) => !p.startsWith('‹IMG›'))
     // A question is plain text, so Arabic shown as an image in it goes at the top of the answer.
     let answer = [...asked.filter((p) => p.startsWith('‹IMG›')), ...paragraphs(cur.a)]
-    let scholar = cur.scholar
+    let scholar = cur.scholar || null
     // A closing signature on its own line, such as "Shaikh Ibn Baz".
     if (!scholar && book.signature && answer.length) {
       const m = answer.at(-1)!.match(book.signature)
@@ -458,17 +551,27 @@ export async function extractBook(book: Book): Promise<{ fatwas: Extracted[]; pr
       // if any do, otherwise all of them.
       const raw = [...cur.q, ...cur.a].join(' ')
       const onPages = [...notes.keys()].filter((k) => cur!.pages.has(k.split(':')[0]))
-      const cited = onPages.filter((k) => new RegExp(`[A-Za-z.,;:?!'"”\\])]${k.split(':')[1]}(?![\\d/])`).test(raw))
+      const cited = onPages.filter((k) => new RegExp(`[A-Za-z.,;:?!'"”»}\\])][\\[(]?${k.split(':')[1]}(?![\\d/])`).test(raw))
       refs = cited.length ? cited : onPages
     }
+    // Footnote marks from read pages name their page, so they pick exactly their notes.
+    const marked = [...new Set([...[...cur.q, ...cur.a].join(' ').matchAll(/⟨fn:([^:⟩]+):(\d+)⟩/g)].map((m) => `${m[1]}:${m[2]}`))]
+    if (marked.length || cur.pages.size && [...cur.pages].every((pg) => exactPages.has(pg))) refs = marked
     const sources = [...cur.found, ...refs.map((r) => notes.get(r)).filter((x): x is string => Boolean(x)).map(tidy)]
     // With no name given, a source from the Committee's own collection says who answered.
     scholar ??= sources.some((x) => /lu?ja?nah? ?(ad-?|al-?)?da+'?imah|lujnati|permanent committee/i.test(x)) ? 'The Permanent Committee' : null
     // ...and so does a source that is one scholar's own collection.
     scholar ??= sources.some((x) => /qawl al-?mufee?d|manaa?r al-?isl|majmu.{0,3}ath-?thamee?n|liqaa.{0,3}al-?baa?b|sharh al-?mumti|fataa?wa arkaa?n al-?isl/i.test(x)) ? 'Shaykh Ibn ʿUthaymin' : null
     scholar ??= book.chapterScholars?.find(([re]) => re.test(chapter))?.[1] ?? null
+    // An unsigned verdict read by hand that says it is the Committee's own reply.
+    scholar ??= [...cur.pages].every((pg) => exactPages.has(pg)) && /\bThe (?:Permanent )?Committee (?:for (?:Scholarly|Scientific) Research|replied)/.test(question.join(' ')) ? 'The Permanent Committee' : null
+    // A decision of the Fiqh Academy, signed by its members rather than in its name.
+    scholar ??= [...cur.pages].every((pg) => exactPages.has(pg)) && /\bFiqh Academy\b/.test(question.join(' ')) ? 'The Islamic Fiqh Academy' : null
+    // An unsigned essay read by hand that names its writer at the top ("By His Eminence ...", "From ... bin Baz to ...").
+    scholar ??= [...cur.pages].every((pg) => exactPages.has(pg)) ? answer.slice(0, 2).join(' ').match(/(?:By [Hh]is Eminence,?|From)\s+((?:Ash-Shaykh\s+)?['‘]?Abdul-['‘]?Aziz bin (?:['‘]?Abdullah bin )?Baz)/)?.[1] ?? null : null
     // "Shaikh X was asked concerning..."
-    scholar ??= question[0]?.match(/^(Sh[a-z]{2,4}kh [^,]{3,50}?) was asked/)?.[1] ?? null
+    // ...or "His Eminence, Ash-Shaykh X was asked:".
+    scholar ??= question[0]?.match(/^(?:Q:\s*)?(?:His Eminence,?\s+)?((?:Ash-)?Sh[a-z]{2,4}kh [^,]{3,60}?) was asked/)?.[1] ?? null
     scholar = canonicalScholar(scholar ?? book.scholar ?? null)
     if (book.inlineSource) {
       const re = new RegExp(book.inlineSource.source, 'g')
@@ -477,7 +580,12 @@ export async function extractBook(book: Book): Promise<{ fatwas: Extracted[]; pr
         .filter(Boolean)
     }
     // A heading that leads into something ("the following are the fataawaa...:") is not a title.
-    const title = (!/:\s*$/.test(cur.heading) && cur.heading) || titleFrom(question)
+    // ...then are numbered within the fatwa, in the order of its sources.
+    const kept = refs.filter((r) => notes.get(r))
+    const renumber = (p: string) => p.replace(/⟨fn:([^:⟩]+):(\d+)⟩/g, (_, pg: string, n: string) => (kept.includes(`${pg}:${n}`) ? `[${cur!.found.length + kept.indexOf(`${pg}:${n}`) + 1}]` : ''))
+    question.splice(0, question.length, ...question.map(renumber))
+    answer = answer.map(renumber)
+    const title = ((!/:\s*$/.test(cur.heading) && cur.heading) || titleFrom(question.filter((p) => !p.startsWith('‹')))).replace(/⟨fn:[^⟩]*⟩/g, '')
     const f: Extracted = {
       key: `${book.slug}:${fatwas.length + 1}`,
       book: book.slug,
@@ -499,6 +607,7 @@ export async function extractBook(book: Book): Promise<{ fatwas: Extracted[]; pr
     else if (answer.join(' ').length > 20000) problems.push(`${f.key} p.${f.page}: very long answer (${answer.join(' ').length} chars) — ${title}`)
     if (question.length && answer.length) {
       if (!cur.heading) followUps.add(f)
+      if (!f.scholar && [...cur.pages].every((pg) => exactPages.has(pg))) seriesParts.add(f)
       fatwas.push(f)
       last = f
     }
@@ -536,7 +645,12 @@ export async function extractBook(book: Book): Promise<{ fatwas: Extracted[]; pr
     // first paragraph ending in "?"), then the answer, closed by the scholar's name.
     let block: Line[] = []
     const sentenceEnd = /[.?!:;”"’)\]]$/
+    let carried: Line | null = null
     for (const line of lines) {
+      if (carried) {
+        block.push(carried)
+        carried = null
+      }
       const text = line.text
       if (chapterNext) {
         chapterNext = false
@@ -549,7 +663,14 @@ export async function extractBook(book: Book): Promise<{ fatwas: Extracted[]; pr
         block = []
         continue
       }
-      const by = book.attribution ? text.match(book.attribution) : null
+      let by = book.attribution ? text.match(book.attribution) : null
+      // On pages read by hand a heading also ends the fatwa before it, for those printed with no signature.
+      // ...and so does a question with no heading of its own, once the block already holds an answer.
+      const bareQuestion = line.exact && line.para && /^Q:\s/.test(text) && block.some((l) => l.exact && l.para && /^A:\s/.test(l.text))
+      if (!by && ((line.head && block.some((l) => l.head) && !block.at(-1)!.head) || bareQuestion)) {
+        carried = line
+        by = Object.assign([''], { index: 0, input: '' }) as RegExpMatchArray
+      }
       if (!by) {
         block.push(line)
         continue
@@ -563,7 +684,14 @@ export async function extractBook(book: Book): Promise<{ fatwas: Extracted[]; pr
       // The heading from the contents, where found: the question follows it.
       let headLines: Line[] = []
       let qs = -1
-      if (titles.length) {
+      let marked = block.length - 1
+      while (marked >= 0 && !block[marked].head) marked--
+      if (marked >= 0) {
+        let h = marked
+        while (h > 0 && block[h - 1].head) h--
+        headLines = block.slice(h, marked + 1)
+        qs = marked + 1
+      } else if (titles.length) {
         let h = -1
         for (let k = block.length - 3; k >= 0; k--)
           if (startsTitle(block[k].text)) {
@@ -631,13 +759,17 @@ export async function extractBook(book: Book): Promise<{ fatwas: Extracted[]; pr
           }
         }
       if (!cut) cut = { line: qPara, at: lines[qPara].length, skip: 0 }
-      const q = [...lines.slice(qs, cut.line), lines[cut.line].slice(0, cut.at)].map((t) => t.trim()).filter(Boolean)
-      const aText = [lines[cut.line].slice(cut.at + cut.skip), ...lines.slice(cut.line + 1)].map((t) => t.trim()).filter(Boolean)
+      // Paragraphs read by hand start where the page starts them (a mark that paragraphs() acts on).
+      const brk = (k: number) => (block[k].exact ? (block[k].para ? '\u0001' : '\u0002') : '')
+      const q = [...lines.slice(qs, cut.line).map((t, i) => (i ? brk(qs + i) : '') + t), (cut.line > qs ? brk(cut.line) : '') + lines[cut.line].slice(0, cut.at)].map((t) => t.trim()).filter((t) => t.replace(/[\u0001\u0002]/, ''))
+      const aText = [lines[cut.line].slice(cut.at + cut.skip), ...lines.slice(cut.line + 1).map((t, i) => brk(cut!.line + 1 + i) + t)].map((t) => t.trim()).filter((t) => t.replace(/[\u0001\u0002]/, ''))
+      // Read pages mark the later questions of a numbered set "FQ:" and their answers "FA:".
+      for (const [i, t] of aText.entries()) aText[i] = t.replace(/^([\u0001\u0002]?)FQ:\s*/, '$1‹F›').replace(/^([\u0001\u0002]?)FA:\s*/, '$1')
       const used = block.slice(qs)
       block = []
       if (!q.length || !aText.length) continue
       // A stray answer icon left at the start of the answer.
-      aText[0] = aText[0].replace(/^(?:[^A-Za-z‘'“"(\[]{1,3}|o?ny|[a-z]{1,2}[).,]?|[A-Z]\s?[).,]|\d)\s+(?=[A-Z‘'“"])/, '')
+      if (!used[cut.line - qs]?.exact) aText[0] = aText[0].replace(/^(?:[^A-Za-z‘'“"(\[]{1,3}|o?ny|[a-z]{1,2}[).,]?|[A-Z]\s?[).,]|\d)\s+(?=[A-Z‘'“"])/, '')
       cur = {
         start: used[0], q, a: aText,
         aParas: [], aLines: [], scholar: (by.slice(1).find(Boolean) ?? '').trim(), refs: new Set(), found: [] as string[],
@@ -849,9 +981,10 @@ export async function extractBook(book: Book): Promise<{ fatwas: Extracted[]; pr
     }
   }
   finish()
+  for (const f of fatwas) for (const [re, who] of book.headingScholars ?? []) if (!f.scholar && re.test(f.title)) f.scholar = who
   // In a run of follow-up questions the scholar signs once, after the last answer.
   for (let i = fatwas.length - 2; i >= 0; i--)
-    if (!fatwas[i].scholar && followUps.has(fatwas[i + 1])) fatwas[i].scholar = fatwas[i + 1].scholar
+    if (!fatwas[i].scholar && (followUps.has(fatwas[i + 1]) || (seriesParts.has(fatwas[i]) && fatwas[i + 1].chapter === fatwas[i].chapter))) fatwas[i].scholar = fatwas[i + 1].scholar
   for (const f of fatwas) if (!f.scholar) problems.push(`${f.key} p.${f.page}: no scholar — ${f.title}`)
   return { fatwas, problems }
 }
@@ -911,6 +1044,7 @@ if (process.argv[1]?.endsWith('extract.ts')) {
     writeFileSync(path.join(out, `${book.slug}.problems.txt`), problems.join('\n') + '\n')
     const scholars = new Map<string, number>()
     for (const f of fatwas) scholars.set(f.scholar ?? '(none)', (scholars.get(f.scholar ?? '(none)') ?? 0) + 1)
+    if (ayahWarnings.length) console.log(`\n${ayahWarnings.splice(0).join('\n')}`)
     console.log(`\n${book.slug}: ${fatwas.length} fatwas, ${problems.length} to check. Scholars: ${[...scholars].map(([s, n]) => `${s} ${n}`).join(', ')}`)
   }
 }

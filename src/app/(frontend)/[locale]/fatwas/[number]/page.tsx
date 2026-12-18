@@ -190,7 +190,7 @@ export default async function FatwaPage({ params }: Props) {
               <h2>{d.sources}</h2>
               <ul>
                 {(fatwa.sources ?? []).map((s) => (
-                  <li key={s.id}>{safeHref(s.url) ? <a href={safeHref(s.url)} rel="noopener noreferrer" target="_blank">{s.reference}</a> : s.reference}</li>
+                  <li key={s.id}>{safeHref(s.url) ? <a href={safeHref(s.url)} rel="noopener noreferrer" target="_blank">{s.reference}</a> : s.reference}{s.translator ? <span className="source-translator"> · {d.translatedBy}: {s.translator}</span> : null}</li>
                 ))}
                 {fatwa.originalUrl ? (
                   <li>

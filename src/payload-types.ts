@@ -204,6 +204,10 @@ export interface Fatwa {
     | {
         reference: string;
         url?: string | null;
+        /**
+         * Who translated this source into English, if it is a translation (for example Dar al-Ifta).
+         */
+        translator?: string | null;
         id?: string | null;
       }[]
     | null;
@@ -1269,6 +1273,7 @@ export interface FatwasSelect<T extends boolean = true> {
     | {
         reference?: T;
         url?: T;
+        translator?: T;
         id?: T;
       };
   language?: T;

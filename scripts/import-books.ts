@@ -31,6 +31,14 @@ const payload = await getPayload({ config })
 const CROP_DPI = 192
 const cropDir = path.resolve(process.cwd(), 'imports/crops')
 mkdirSync(cropDir, { recursive: true })
+// Who put a source into English. Only translators the books or the user name are listed; the rest stay blank.
+const translatorFor = (f: { book: string; bookTitle: string }): string | null => {
+  if (/Majmoo|Permanent Committee|Lajnah/i.test(f.bookTitle)) return "Dar al-Ifta (daaralifta.com)"
+  if (f.book === 'albani-asaalah') return "Isma'eel Alarcon"
+  if (f.book === 'women') return 'Jamaal al-Din Zarabozo (Darussalam)'
+  return null
+}
+
 async function cropImage(f: Extracted, marker: string): Promise<number | null> {
   const book = BOOKS.find((b) => b.slug === f.book)
   if (!book) return null
@@ -173,6 +181,7 @@ for (const file of files) {
     })
     // A post from a Telegram channel with no book page has only its own sources (the reference it gives, and the post's link).
     const where = f.page || f.volume ? `${f.bookTitle}${f.volume ? `, vol. ${f.volume}` : ''}${f.page ? `, p. ${f.page}` : ''}` : null
+    const translator = translatorFor(f)
     const data = {
       title: f.title.slice(0, 300),
       // The question is plain text: a picture there becomes a note for staff checking the draft.
@@ -181,7 +190,7 @@ for (const file of files) {
       topics,
       scholar: await scholarId(f.scholar),
       sources: [
-        ...(where ? [{ reference: where }] : []),
+        ...(where ? [{ reference: where, ...(translator ? { translator } : {}) }] : []),
         // "Text: https://link (date)" keeps the link as the source's URL.
         ...f.sources.map((reference) => {
           const m = reference.match(/^(.*?):\s*(https?:\/\/\S+)\s*(.*)$/)

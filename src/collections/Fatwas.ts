@@ -52,6 +52,7 @@ export const Fatwas: CollectionConfig = {
       fields: [
         { name: 'reference', type: 'text', required: true, localized: true },
         { name: 'url', type: 'text' },
+        { name: 'translator', type: 'text', admin: { description: 'Who translated this source into English, if it is a translation (for example Dar al-Ifta).' } },
       ],
     },
     {

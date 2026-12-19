@@ -114,6 +114,7 @@ export function ListeningRoom({
   const reportStorageError = useCallback(() => setStorageUnavailable(true), [])
   const [speed, setSpeed] = useLocalValue<number>('player:speed', 1)
   const [saved, setSaved] = useLocalValue<number>(`pos:${current?.id ?? 0}`, 0, reportStorageError)
+  const [, setSavedDuration] = useLocalValue<number>(`duration:${current?.id ?? 0}`, 0, reportStorageError)
   const done = useSyncExternalStore(
     subscribeDone,
     () => readDone(recordings.map((r) => r.id)),
@@ -284,11 +285,15 @@ export function ListeningRoom({
             onTimeUpdate={onTime}
             onDurationChange={(e) => {
               const duration = e.currentTarget.duration
-              if (Number.isFinite(duration) && duration > 0) setLength(duration)
+              if (Number.isFinite(duration) && duration > 0) {
+                setLength(duration)
+                setSavedDuration(duration)
+              }
             }}
             onLoadedMetadata={(e) => {
               const duration = e.currentTarget.duration
               setLength(Number.isFinite(duration) && duration > 0 ? duration : current.duration ?? 0)
+              if (Number.isFinite(duration) && duration > 0) setSavedDuration(duration)
               e.currentTarget.playbackRate = SPEEDS.includes(speed) ? speed : 1
               try {
                 localStorage.setItem('listening-storage-check', '1')

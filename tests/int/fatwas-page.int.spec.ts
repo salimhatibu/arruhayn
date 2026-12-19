@@ -8,9 +8,11 @@ const mocks = vi.hoisted(() => ({
   find: vi.fn(),
   getTopicTree: vi.fn(),
   fatwaPageInTopic: vi.fn(),
+  search: vi.fn(),
 }))
 
 vi.mock('@/lib/payload', () => ({ getPayloadClient: async () => ({ find: mocks.find }) }))
+vi.mock('@/lib/search-index', () => ({ search: mocks.search }))
 vi.mock('@/lib/topics', () => ({
   getTopicTree: mocks.getTopicTree,
   fatwaPageInTopic: mocks.fatwaPageInTopic,
@@ -26,12 +28,15 @@ const topic: { id: number; slug: string; name: string; count: number; children: 
 beforeEach(() => {
   vi.clearAllMocks()
   mocks.getTopicTree.mockResolvedValue({ bySlug: new Map([['topic', topic]]), roots: [], total: 103 })
+  mocks.search.mockResolvedValue([])
   mocks.find.mockImplementation(({ collection, limit, page, where }: {
-    collection: string; limit: number; page?: number; where?: { id?: { in: number[] } }
+    collection: string; limit: number; page?: number; where?: { id?: { in: number[] }; and?: ({ number?: { equals: number }; id?: { in: number[] } })[] }
   }) => {
     if (collection === 'scholars') return { docs: [{ id: 7, name: 'Scholar' }] }
-    if (where?.id) {
-      const ids = where.id.in
+    const number = where?.and?.find((clause) => clause.number)?.number?.equals
+    if (number !== undefined) return { docs: fatwas.filter((fatwa) => fatwa.number === number && fatwa.status === 'published') }
+    const ids = where?.id?.in ?? where?.and?.find((clause) => clause.id)?.id?.in
+    if (ids) {
       return { docs: fatwas.filter((fatwa) => ids.includes(fatwa.id)) }
     }
     const currentPage = page ?? 1
@@ -43,7 +48,7 @@ beforeEach(() => {
   }))
 })
 
-async function renderPage(searchParams: { topic?: string; scholar?: string; page?: string }) {
+async function renderPage(searchParams: { topic?: string; scholar?: string; page?: string; q?: string }) {
   return renderToStaticMarkup(await FatwasPage({ params: Promise.resolve({ locale: 'en' }), searchParams: Promise.resolve(searchParams) }))
 }
 
@@ -60,6 +65,27 @@ describe('fatwa archive pagination', () => {
     expect(mocks.find).toHaveBeenCalledWith(expect.objectContaining({
       collection: 'fatwas', limit: 51, page: 2, where: { status: { equals: 'published' }, scholar: { equals: 7 } },
     }))
+  })
+
+  describe('fatwa number search', () => {
+    it.each(['42', '#42', '٤٢', '۴۲'])('finds published fatwa %s and deduplicates text matches', async (q) => {
+      mocks.search.mockResolvedValue([{ type: 'fatwa', id: 42, snippet: '' }, { type: 'fatwa', id: 7, snippet: '' }])
+      const html = await renderPage({ q })
+      expect(html.match(/Fatwa 42<\/a>/g)).toHaveLength(1)
+      expect(html.indexOf('Fatwa 42</a>')).toBeLessThan(html.indexOf('Fatwa 7</a>'))
+      expect(mocks.find).toHaveBeenCalledWith(expect.objectContaining({
+        collection: 'fatwas', where: { and: [{ number: { equals: 42 } }, { status: { equals: 'published' } }] },
+      }))
+    })
+
+    it('keeps text searches and does not treat invalid or enormous numbers as fatwa numbers', async () => {
+      mocks.search.mockResolvedValue([{ type: 'fatwa', id: 7, snippet: '' }])
+      expect(await renderPage({ q: 'marriage 42' })).toContain('Fatwa 7</a>')
+      await renderPage({ q: '999999999999999999999999' })
+      expect(mocks.find.mock.calls.some(([args]) =>
+        args.collection === 'fatwas' && args.where?.and?.some((clause: { number?: unknown }) => clause.number),
+      )).toBe(false)
+    })
   })
 
   it('uses the same page size for topic and scholar filters', async () => {

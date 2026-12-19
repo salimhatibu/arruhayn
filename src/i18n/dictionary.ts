@@ -123,7 +123,7 @@ const en = {
     placeholder: 'Search fatwas and newsletters',
     results: (n: number) => (n === 1 ? '1 result' : `${n} results`),
     none: 'Nothing matched. Try a shorter word, or ask your question.',
-    hint: "Search in Arabic or English. Diacritics don't matter.",
+    hint: "Search by fatwa number or in Arabic or English. Diacritics don't matter.",
     all: 'Everything',
   },
   ask: {
@@ -594,7 +594,7 @@ const ar: Dictionary = {
     placeholder: 'ابحث في الفتاوى والنشرات',
     results: (n: number) => `${n.toLocaleString('ar-EG')} نتيجة`,
     none: 'لا نتائج. جرّب كلمة أقصر، أو أرسل سؤالك.',
-    hint: 'ابحث بالعربية أو الإنجليزية، ولا يؤثر التشكيل في النتائج.',
+    hint: 'ابحث برقم الفتوى أو بالعربية أو الإنجليزية، ولا يؤثر التشكيل في النتائج.',
     all: 'الكل',
   },
   ask: {

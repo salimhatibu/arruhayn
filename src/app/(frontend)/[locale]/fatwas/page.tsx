@@ -52,7 +52,15 @@ export default async function FatwasPage({ params, searchParams }: Props) {
   let issues: { id: number; issue: number; title: string }[] = []
   let pager: { page: number; totalPages: number } | null = null
   if (query) {
-    const hits = await search(payload, query, locale, { limit: 40 })
+    const digits = query.replace(/[٠-٩۰-۹]/g, (digit) => String(digit.charCodeAt(0) - (digit <= '٩' ? 0x660 : 0x6f0)))
+    const numberText = digits.match(/^#?\s*(\d+)$/)?.[1]
+    const number = numberText ? Number(numberText) : NaN
+    const [hits, numbered] = await Promise.all([
+      search(payload, query, locale, { limit: 40 }),
+      Number.isSafeInteger(number) && number > 0
+        ? payload.find({ collection: 'fatwas', locale, where: { and: [{ number: { equals: number } }, published] }, limit: 1, depth: 1 })
+        : null,
+    ])
     const fatwaIds = hits.filter((h) => h.type === 'fatwa').map((h) => h.id)
     const issueIds = hits.filter((h) => h.type === 'newsletter').map((h) => h.id)
     const [found, foundIssues] = await Promise.all([
@@ -64,7 +72,11 @@ export default async function FatwasPage({ params, searchParams }: Props) {
         : null,
     ])
     const byId = new Map(found?.docs.map((f) => [f.id, f]))
-    fatwas = fatwaIds.map((id) => byId.get(id)).filter((f): f is Fatwa => Boolean(f))
+    const exact = numbered?.docs[0]
+    fatwas = [
+      ...(exact ? [exact] : []),
+      ...fatwaIds.map((id) => byId.get(id)).filter((f): f is Fatwa => Boolean(f) && f?.id !== exact?.id),
+    ]
     issues = foundIssues?.docs ?? []
   } else {
     let result: { docs: Fatwa[]; page?: number; totalPages: number }

@@ -1,4 +1,4 @@
-import type { CollectionConfig } from 'payload'
+import { APIError, type CollectionConfig } from 'payload'
 
 import { contentStaff, hiddenUnless, publishedOr } from '@/access/roles'
 import { indexFatwa, removeFromIndex } from '@/lib/search-index'
@@ -10,11 +10,11 @@ export const Fatwas: CollectionConfig = {
   slug: 'fatwas',
   admin: {
     useAsTitle: 'title',
+    listSearchableFields: ['title', 'number'],
     defaultColumns: ['number', 'title', 'status', 'scholar', 'publishedAt'],
     hidden: hiddenUnless('admin', 'reviewer'),
     group: 'Fatwas',
   },
-  versions: { maxPerDoc: 25 },
   defaultSort: '-number',
   access: {
     read: publishedOr('admin', 'reviewer'),
@@ -28,6 +28,7 @@ export const Fatwas: CollectionConfig = {
       type: 'number',
       unique: true,
       index: true,
+      access: { update: () => false },
       admin: { position: 'sidebar', description: 'Filled in automatically when left empty.' },
     },
     { name: 'title', type: 'text', required: true, localized: true },
@@ -115,6 +116,9 @@ export const Fatwas: CollectionConfig = {
   hooks: {
     beforeChange: [
       async ({ data, originalDoc, req }) => {
+        if (originalDoc?.number != null && data.number !== undefined && data.number !== originalDoc.number) {
+          throw new APIError('A fatwa’s number cannot be changed after it is created.', 400, undefined, true)
+        }
         if (!data.number && !originalDoc?.number) {
           const last = await req.payload.find({
             collection: 'fatwas',

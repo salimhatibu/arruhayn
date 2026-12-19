@@ -2,6 +2,7 @@
 import { sqliteD1Adapter } from '@payloadcms/db-d1-sqlite'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { buildConfig, getPayload, type CollectionConfig, type Payload } from 'payload'
+import { mergeListSearchAndWhere } from 'payload/shared'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getPlatformProxy } from 'wrangler'
@@ -71,6 +72,25 @@ const submit = (body: object) =>
   }))
 
 describe('public questions', () => {
+  it('searches fatwa numbers and titles in the admin list, including drafts', async () => {
+    const draft = await payload.create({ collection: 'fatwas', data: { number: 98765, title: 'Distinctive admin search title', question: 'A question', status: 'draft' } })
+    const collectionConfig = payload.collections.fatwas.config
+    for (const term of ['98765', 'Distinctive admin search title']) {
+      const where = mergeListSearchAndWhere({ collectionConfig, search: term })
+      const found = await payload.find({ collection: 'fatwas', where, depth: 0 })
+      expect(found.docs.map((doc) => doc.id)).toContain(draft.id)
+    }
+  })
+
+  it('updates the current fatwa without versions and preserves its number', async () => {
+    const fatwa = await payload.create({ collection: 'fatwas', data: { number: 98766, title: 'Original', question: 'A question', status: 'draft' } })
+    const updated = await payload.update({ collection: 'fatwas', id: fatwa.id, data: { title: 'Updated' } })
+    expect(updated).toMatchObject({ id: fatwa.id, number: 98766, title: 'Updated' })
+    expect(payload.collections.fatwas.config.versions).toBeFalsy()
+    await expect(payload.update({ collection: 'fatwas', id: fatwa.id, data: { number: 98767 } })).rejects.toThrow('number cannot be changed')
+    expect((await payload.findByID({ collection: 'fatwas', id: fatwa.id })).number).toBe(98766)
+  })
+
   it('creates a private question and returns a tracking link', async () => {
     const res = await submit({ question: 'What is the ruling on this question?', token: 'valid', language: 'ar', locale: 'en' })
     expect(res.status).toBe(201)

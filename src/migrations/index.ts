@@ -15,6 +15,7 @@ import * as migration_20261216_040424_class_series from './20261216_040424_class
 import * as migration_20261216_045130_class_covers from './20261216_045130_class_covers';
 import * as migration_20261216_093000_presence from './20261216_093000_presence';
 import * as migration_20261218_021134_sources_translator from './20261218_021134_sources_translator';
+import * as migration_20261219_074730_remove_fatwa_versions from './20261219_074730_remove_fatwa_versions';
 
 export const migrations = [
   {
@@ -90,7 +91,7 @@ export const migrations = [
   {
     up: migration_20261216_045130_class_covers.up,
     down: migration_20261216_045130_class_covers.down,
-    name: '20261216_045130_class_covers'
+    name: '20261216_045130_class_covers',
   },
   {
     up: migration_20261216_093000_presence.up,
@@ -101,5 +102,10 @@ export const migrations = [
     up: migration_20261218_021134_sources_translator.up,
     down: migration_20261218_021134_sources_translator.down,
     name: '20261218_021134_sources_translator',
+  },
+  {
+    up: migration_20261219_074730_remove_fatwa_versions.up,
+    down: migration_20261219_074730_remove_fatwa_versions.down,
+    name: '20261219_074730_remove_fatwa_versions'
   },
 ];

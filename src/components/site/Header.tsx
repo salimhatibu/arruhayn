@@ -10,7 +10,6 @@ export function Header({ locale }: { locale: Locale }) {
   const links: [string, string][] = [
     ['/fatwas', d.nav.fatwas],
     ['/newsletters', d.nav.newsletters],
-    ['/live', d.nav.live],
     ['/library', d.nav.library],
     ['/calendar', d.nav.calendar],
     ['/guides', d.nav.guides],

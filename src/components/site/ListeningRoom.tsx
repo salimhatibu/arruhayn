@@ -23,6 +23,7 @@ export type RoomRecording = {
   duration?: number | null
   src: string
   description?: string | null
+  episodeNumber?: number
   topics: { slug: string; name: string }[]
 }
 
@@ -93,10 +94,12 @@ export function ListeningRoom({
   recordings,
   initialId,
   locale,
+  autoStart = false,
 }: {
   recordings: RoomRecording[]
   initialId?: number
   locale: Locale
+  autoStart?: boolean
 }) {
   const d = t(locale)
   const L = d.library
@@ -104,10 +107,13 @@ export function ListeningRoom({
   const [selectedId, setSelectedId] = useState(initialId ?? recordings[0]?.id)
   const current = useMemo(() => recordings.find((r) => r.id === selectedId) ?? recordings[0], [recordings, selectedId])
   const [playing, setPlaying] = useState(false)
+  const [playBlocked, setPlayBlocked] = useState(false)
+  const [storageUnavailable, setStorageUnavailable] = useState(false)
   const [time, setTime] = useState(0)
   const [length, setLength] = useState(current?.duration ?? 0)
+  const reportStorageError = useCallback(() => setStorageUnavailable(true), [])
   const [speed, setSpeed] = useLocalValue<number>('player:speed', 1)
-  const [saved, setSaved] = useLocalValue<number>(`pos:${current?.id ?? 0}`, 0)
+  const [saved, setSaved] = useLocalValue<number>(`pos:${current?.id ?? 0}`, 0, reportStorageError)
   const done = useSyncExternalStore(
     subscribeDone,
     () => readDone(recordings.map((r) => r.id)),
@@ -117,6 +123,12 @@ export function ListeningRoom({
   useEffect(() => {
     if (audio.current) audio.current.playbackRate = SPEEDS.includes(speed) ? speed : 1
   }, [speed, current])
+
+  useEffect(() => {
+    if (autoStart && audio.current) {
+      void audio.current.play().then(() => setPlayBlocked(false)).catch(() => setPlayBlocked(true))
+    }
+  }, [autoStart])
 
   const choose = useCallback(
     (id: number) => {
@@ -133,11 +145,9 @@ export function ListeningRoom({
     const a = audio.current
     if (!a) return
     if (a.paused) {
-      // Pick up where the listener stopped last time.
-      if (a.currentTime < 1 && saved > 15) a.currentTime = saved
-      a.play().catch(() => {})
+      a.play().then(() => setPlayBlocked(false)).catch(() => setPlayBlocked(true))
     } else a.pause()
-  }, [saved])
+  }, [])
 
   const skip = useCallback((by: number) => {
     const a = audio.current
@@ -167,20 +177,7 @@ export function ListeningRoom({
     const a = audio.current
     if (!a) return
     setTime(a.currentTime)
-    if (Math.abs(a.currentTime - saved) >= 5) {
-      // Forget the position near the end; the recording then counts as listened.
-      if (a.duration && a.duration - a.currentTime < 30) {
-        setSaved(null)
-        try {
-          if (localStorage.getItem(`done:${current.id}`) !== 'true') {
-            localStorage.setItem(`done:${current.id}`, 'true')
-            window.dispatchEvent(new Event('listened'))
-          }
-        } catch {
-          // Storage unavailable.
-        }
-      } else setSaved(Math.floor(a.currentTime))
-    }
+    if (Number.isFinite(a.currentTime)) setSaved(a.currentTime > 0 ? a.currentTime : null)
   }
 
   if (!current) return <p className="story-deck">{L.none}</p>
@@ -238,6 +235,8 @@ export function ListeningRoom({
             </div>
           </div>
           <p className="stage-hint">{L.hint}</p>
+          {playBlocked ? <p className="stage-hint" role="status">{L.playBlocked}</p> : null}
+          {storageUnavailable ? <p className="stage-hint" role="status">{L.storageUnavailable}</p> : null}
 
           <div className="stage-foot">
             <span className="stage-foot-label">{L.nowListening}</span>
@@ -268,12 +267,35 @@ export function ListeningRoom({
             src={current.src}
             preload="metadata"
             onPlay={() => setPlaying(true)}
-            onPause={() => setPlaying(false)}
-            onEnded={() => setPlaying(false)}
+            onPause={(e) => {
+              setPlaying(false)
+              if (!e.currentTarget.ended) setSaved(e.currentTarget.currentTime > 0 ? e.currentTarget.currentTime : null)
+            }}
+            onEnded={() => {
+              setPlaying(false)
+              setSaved(null)
+              try {
+                localStorage.setItem(`done:${current.id}`, 'true')
+                window.dispatchEvent(new Event('listened'))
+              } catch {
+                // Storage unavailable.
+              }
+            }}
             onTimeUpdate={onTime}
             onLoadedMetadata={(e) => {
               setLength(e.currentTarget.duration || current.duration || 0)
               e.currentTarget.playbackRate = SPEEDS.includes(speed) ? speed : 1
+              try {
+                localStorage.setItem('listening-storage-check', '1')
+                localStorage.removeItem('listening-storage-check')
+                const position = JSON.parse(localStorage.getItem(`pos:${current.id}`) ?? '0')
+                if (typeof position === 'number' && Number.isFinite(position) && position > 0 && position < e.currentTarget.duration) {
+                  e.currentTarget.currentTime = position
+                  setTime(position)
+                }
+              } catch {
+                setStorageUnavailable(true)
+              }
             }}
           />
         </section>
@@ -281,6 +303,7 @@ export function ListeningRoom({
         <section className="room-selected">
           <div>
             <p className="section-kicker">{L.selected}</p>
+            {current.episodeNumber != null ? <p className="section-kicker">{L.episode(current.episodeNumber)}</p> : null}
             <h2 dir="auto">{current.title}</h2>
             <p className="byline-mono">
               {current.teacher ? <span>{current.teacher}</span> : null}
@@ -295,7 +318,7 @@ export function ListeningRoom({
             {current.topics.length ? (
               <div className="dateline">
                 {current.topics.map((tp) => (
-                  <Link key={tp.slug} className="boxed" href={`/${locale}/library?topic=${tp.slug}`}>
+                  <Link key={tp.slug} className="boxed" href={`/${locale}/library/recordings?topic=${tp.slug}`}>
                     {tp.name}
                   </Link>
                 ))}
@@ -305,9 +328,9 @@ export function ListeningRoom({
           <div className="room-selected-actions">
             <button type="button" className="btn" onClick={toggle}>
               <span aria-hidden="true" className={playing ? 'glyph-pause small' : 'glyph-play small'} />
-              {playing ? L.pause : saved > 15 ? L.resume(formatDuration(saved)) : L.play}
+              {playing ? L.pause : saved > 0 ? L.resume(formatDuration(saved)) : L.play}
             </button>
-            {saved > 15 || time > 0 ? (
+            {saved > 0 || time > 0 ? (
               <button
                 type="button"
                 className="read-link"
@@ -334,7 +357,7 @@ export function ListeningRoom({
         </section>
       </div>
 
-      <aside className="songbook" aria-label={L.collection}>
+      {recordings.length > 1 ? <aside className="songbook" aria-label={L.collection}>
         <div className="songbook-head">
           <h2>{L.collection}</h2>
           <span className="count">{L.listened(done, recordings.length)}</span>
@@ -353,7 +376,7 @@ export function ListeningRoom({
             </li>
           ))}
         </ul>
-      </aside>
+      </aside> : null}
     </div>
   )
 }

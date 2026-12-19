@@ -6,7 +6,7 @@ import { LibraryRoom } from '@/components/site/LibraryRoom'
 import type { Locale } from '@/i18n/dictionary'
 import { getPayloadClient } from '@/lib/payload'
 
-type Props = { params: Promise<{ locale: Locale; id: string }> }
+type Props = { params: Promise<{ locale: Locale; id: string }>; searchParams: Promise<{ play?: string }> }
 
 const getRecording = cache(async (locale: Locale, id: number) => {
   const payload = await getPayloadClient()
@@ -27,9 +27,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 // One recording: the listening room with this recording chosen.
-export default async function RecordingPage({ params }: Props) {
+export default async function RecordingPage({ params, searchParams }: Props) {
   const { locale, id } = await params
+  const { play } = await searchParams
   const r = Number.isInteger(Number(id)) ? await getRecording(locale, Number(id)) : null
   if (!r) notFound()
-  return <LibraryRoom locale={locale} selectedId={r.id} />
+  return <LibraryRoom locale={locale} selectedId={r.id} autoStart={play === '1'} />
 }

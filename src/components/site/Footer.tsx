@@ -11,7 +11,6 @@ export async function Footer({ locale }: { locale: Locale }) {
   const primary: [string, string][] = [
     ['/fatwas', d.nav.fatwas],
     ['/newsletters', d.nav.newsletters],
-    ['/live', d.nav.live],
     ['/library', d.nav.library],
     ['/calendar', d.nav.calendar],
     ['/guides', d.nav.guides],

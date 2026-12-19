@@ -10,6 +10,8 @@ import { getPlatformProxy } from 'wrangler'
 
 import SeriesPage from '@/app/(frontend)/[locale]/library/series/page'
 import SeriesDetailPage from '@/app/(frontend)/[locale]/library/series/[id]/page'
+import LibraryPage from '@/app/(frontend)/[locale]/library/page'
+import RecordingsPage from '@/app/(frontend)/[locale]/library/recordings/page'
 import { Classes } from '@/collections/Classes'
 import { ClassSeries } from '@/collections/ClassSeries'
 import { Media } from '@/collections/Media'
@@ -72,6 +74,9 @@ describe('class series', () => {
     await recording('Cancelled audio', { class: cancelled.id, status: 'published' })
     const first = await recording('Uploaded episode', { series: a.id, status: 'published', episodeNumber: 1 })
     const conflict = await recording('Moved audio', { class: other.id, series: a.id, status: 'published' })
+    const standalone = await recording('Standalone audio', { status: 'published' })
+    await payload.create({ collection: 'classes', data: { title: 'Future lesson', teacher: user.id, startsAt: '2099-01-01T10:00:00Z', status: 'scheduled' } })
+    await payload.create({ collection: 'classes', data: { title: 'Live now lesson', teacher: user.id, startsAt: '2026-01-01T10:00:00Z', status: 'live' } })
     await database.batch([
       database.prepare("INSERT INTO media (id, filename, mime_type) VALUES (9000, 'test-cover.png', 'image/png')"),
       database.prepare("INSERT INTO media_locales (alt, _locale, _parent_id) VALUES ('Cover', 'en', 9000)"),
@@ -104,9 +109,9 @@ describe('class series', () => {
     const rows = [...document.querySelectorAll('.series-episodes > li')]
     expect(rows.map((row) => row.querySelector('.series-episode-number')?.textContent)).toEqual(['Episode 1', 'Episode 2', 'Episode 3', 'Episode 4'])
     expect(rows.every((row) => row.textContent?.includes('Teacher'))).toBe(true)
-    expect(rows[0].querySelector('.series-episode-main')?.getAttribute('href')).toBe(`/en/library/${first.id}`)
-    expect(rows[1].querySelector('.series-episode-main')?.getAttribute('href')).toBe(`/en/library/${inherited.id}`)
-    expect(rows[1].querySelector(`a[href="/en/library/${secondPart.id}"]`)).not.toBeNull()
+    expect(rows[0].querySelector('.series-episode-main')?.getAttribute('href')).toBe(`/en/library/${first.id}?play=1`)
+    expect(rows[1].querySelector('.series-episode-main')?.getAttribute('href')).toBe(`/en/library/${inherited.id}?play=1`)
+    expect(rows[1].querySelector(`a[href="/en/library/${secondPart.id}?play=1"]`)).not.toBeNull()
     expect(rows[1].querySelector(`a[href="/en/live/${live.id}"]`)).not.toBeNull()
     expect(rows[2].querySelector('.series-episode-main')?.getAttribute('href')).toBe(`/en/live/${classOnly.id}`)
     await database.batch([
@@ -116,10 +121,12 @@ describe('class series', () => {
     await payload.update({ collection: 'class-series', id: a.id, data: { cover: 9001 } })
     const updatedIndex = renderToStaticMarkup(await SeriesPage({ params: Promise.resolve({ locale: 'en' }) }))
     expect(updatedIndex).not.toContain('/media/upload-id/new%20cover.png')
-    const library = renderToStaticMarkup(await LibraryRoom({ locale: 'en' }))
+    const library = renderToStaticMarkup(await LibraryRoom({ locale: 'en', selectedId: inherited.id }))
     expect(library).toContain('room-layout')
-    expect(new JSDOM(library).window.document.querySelector('.series-link')?.getAttribute('href')).toBe('/en/library/series')
+    expect(library).toContain('Episode 2')
+    expect(library).toContain(`/en/library/series/${a.id}`)
     expect(library).toContain('<audio')
+    expect(library).not.toContain('Live audio part two')
     expect(library).not.toContain('class-shelf')
     expect(library).not.toContain('shelf-details')
     expect(html).toContain(`/en/library/${inherited.id}`)
@@ -127,9 +134,21 @@ describe('class series', () => {
     expect(html).not.toContain('Draft audio')
     expect(html).not.toContain('Cancelled lesson')
     const arabic = renderToStaticMarkup(await SeriesDetailPage({ params: Promise.resolve({ locale: 'ar', id: String(a.id) }) }))
-    expect(arabic).toContain('جميع سلاسل الدروس')
+    expect(arabic).toContain('جميع التسجيلات')
     expect(arabic).toContain('dir="ltr" lang="en"')
     expect(arabic).not.toContain('Draft audio')
+    const overview = renderToStaticMarkup(await RecordingsPage({ params: Promise.resolve({ locale: 'en' }), searchParams: Promise.resolve({}) }))
+    expect(overview).toContain(`/en/library/series/${a.id}`)
+    expect(overview).toContain('/media/upload-id/new%20cover.png')
+    expect(overview).toContain(`href="/en/library/${standalone.id}?play=1"`)
+    expect(overview).not.toContain('Live audio')
+    expect(overview).not.toContain('Cancelled audio')
+    const landing = renderToStaticMarkup(await LibraryPage({ params: Promise.resolve({ locale: 'en' }), searchParams: Promise.resolve({}) }))
+    expect(landing).toContain('/en/library/recordings')
+    expect(landing).toContain('Standalone audio')
+    expect(landing).toContain('Future lesson')
+    expect(landing).toContain('Live now lesson')
+    expect(landing).not.toContain('Cancelled lesson')
 
     await payload.delete({ collection: 'class-series', id: a.id })
     const remainingClass = await payload.findByID({ collection: 'classes', id: live.id })

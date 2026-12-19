@@ -1,9 +1,15 @@
 import type { Metadata } from 'next'
 
-import { LibraryRoom } from '@/components/site/LibraryRoom'
+import Link from 'next/link'
+import { redirect } from 'next/navigation'
+import { LocalTime } from '@/components/site/LocalTime'
 import { t, type Locale } from '@/i18n/dictionary'
+import { formatDuration, speakerName, textDir } from '@/lib/format'
+import { getPayloadClient } from '@/lib/payload'
 
 type Props = { params: Promise<{ locale: Locale }>; searchParams: Promise<{ topic?: string }> }
+
+const pendingSince = () => new Date(Date.now() - 3 * 3600_000).toISOString()
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params
@@ -15,5 +21,43 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function LibraryPage({ params, searchParams }: Props) {
   const { locale } = await params
   const { topic } = await searchParams
-  return <LibraryRoom locale={locale} topic={topic} />
+  if (topic) redirect(`/${locale}/library/recordings?topic=${encodeURIComponent(topic)}`)
+  const d = t(locale)
+  const payload = await getPayloadClient()
+  const [live, scheduled, recordings] = await Promise.all([
+    payload.find({ collection: 'classes', locale, where: { status: { equals: 'live' } }, sort: 'startsAt', depth: 1, pagination: false }),
+    payload.find({ collection: 'classes', locale, where: { and: [{ status: { equals: 'scheduled' } }, { startsAt: { greater_than: pendingSince() } }] }, sort: 'startsAt', depth: 1, pagination: false }),
+    payload.find({ collection: 'recordings', locale, where: { status: { equals: 'published' } }, sort: '-publishedAt', depth: 1, limit: 3 }),
+  ])
+  return (
+    <div className="wrap duroos">
+      <header className="duroos-header">
+        <p className="section-kicker">{d.library.kicker}</p>
+        <h1>{d.nav.library}</h1>
+        <p className="section-deck">{d.live.intro}</p>
+      </header>
+      <section className="duroos-section">
+        <div className="duroos-section-head"><div><p className="section-kicker">{d.live.upcoming}</p><h2>{d.live.title}</h2></div><Link className="read-link" href={`/${locale}/calendar`}>{d.calendar.title} →</Link></div>
+        {live.docs.length || scheduled.docs.length ? (
+          <ul className="duroos-list">
+            {[...live.docs, ...scheduled.docs].map((c) => (
+              <li key={c.id}><Link href={`/${locale}/live/${c.id}`} className="duroos-row">
+                <span><strong {...textDir(c.title, locale)}>{c.title}</strong><small>{speakerName(c)}{speakerName(c) ? ' · ' : ''}<LocalTime value={c.startsAt} locale={locale} /></small></span>
+                <span className="duroos-row-action">{c.status === 'live' ? d.liveNow : d.live.upcoming} →</span>
+              </Link></li>
+            ))}
+          </ul>
+        ) : <p className="empty-state">{d.live.none}</p>}
+      </section>
+      <section className="duroos-section">
+        <div className="duroos-section-head"><div><p className="section-kicker">{d.library.kicker}</p><h2>{d.library.collection}</h2></div><Link className="read-link" href={`/${locale}/library/recordings`}>{d.library.viewRecordings} →</Link></div>
+        {recordings.docs.length ? <ul className="duroos-list">{recordings.docs.map((r) => (
+          <li key={r.id}><Link href={`/${locale}/library/${r.id}?play=1`} className="duroos-row">
+            <span><strong {...textDir(r.title, locale)}>{r.title}</strong><small>{speakerName(r)}{r.durationSeconds ? ` · ${formatDuration(r.durationSeconds)}` : ''}</small></span>
+            <span className="duroos-play" aria-label={d.library.play}>▶</span>
+          </Link></li>
+        ))}</ul> : <p className="empty-state">{d.library.none}</p>}
+      </section>
+    </div>
+  )
 }

@@ -45,6 +45,17 @@ describe('listening room', () => {
     expect(screen.getAllByRole('button', { name: /play/i }).length).toBeGreaterThan(0)
   })
 
+  it('uses the recorded duration and restores position when media duration is infinite', () => {
+    localStorage.setItem('pos:1', JSON.stringify(42))
+    const view = render(createElement(ListeningRoom, { recordings: [episode(1)], locale: 'en' }))
+    const audio = view.container.querySelector('audio')!
+    Object.defineProperty(audio, 'duration', { value: Infinity })
+    fireEvent.loadedMetadata(audio)
+    expect(audio.currentTime).toBe(42)
+    expect(screen.getByText('0:42 / 1:40')).toBeTruthy()
+    expect(screen.getByRole('slider').getAttribute('max')).toBe('100')
+  })
+
   it('warns when the saved position cannot be written', () => {
     const view = render(createElement(ListeningRoom, { recordings: [episode(1)], locale: 'en' }))
     const audio = view.container.querySelector('audio')!

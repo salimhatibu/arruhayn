@@ -282,14 +282,19 @@ export function ListeningRoom({
               }
             }}
             onTimeUpdate={onTime}
+            onDurationChange={(e) => {
+              const duration = e.currentTarget.duration
+              if (Number.isFinite(duration) && duration > 0) setLength(duration)
+            }}
             onLoadedMetadata={(e) => {
-              setLength(e.currentTarget.duration || current.duration || 0)
+              const duration = e.currentTarget.duration
+              setLength(Number.isFinite(duration) && duration > 0 ? duration : current.duration ?? 0)
               e.currentTarget.playbackRate = SPEEDS.includes(speed) ? speed : 1
               try {
                 localStorage.setItem('listening-storage-check', '1')
                 localStorage.removeItem('listening-storage-check')
                 const position = JSON.parse(localStorage.getItem(`pos:${current.id}`) ?? '0')
-                if (typeof position === 'number' && Number.isFinite(position) && position > 0 && position < e.currentTarget.duration) {
+                if (typeof position === 'number' && Number.isFinite(position) && position > 0 && (!Number.isFinite(duration) || position < duration)) {
                   e.currentTarget.currentTime = position
                   setTime(position)
                 }

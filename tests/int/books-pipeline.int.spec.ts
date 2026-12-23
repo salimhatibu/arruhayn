@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { checkBook, checkFatwa, verseText } from '../../scripts/books/check'
+import { checkBook, checkFatwa, setAside, verseText } from '../../scripts/books/check'
 import { applyCorrections } from '../../scripts/books/corrections'
 import { changedFields, decide, fromLexical, toDoc, toLexical } from '../../scripts/books/doc'
 import type { Extracted } from '../../scripts/books/extract'
@@ -69,6 +69,13 @@ describe('the check before publishing', () => {
   it('points out, without holding back, what may be damage', () => {
     expect(rules({ answer: ['It is allowed ina journey.'] }, 'look')).toContain('joined words')
     expect(rules({ answer: ['He said this and', 'then he left.'] }, 'look')).toContain('sentence broken between paragraphs')
+  })
+
+  it('lets through what was settled from the page, until the text changes', () => {
+    const odd = checkFatwa(fatwa({ answer: ['‹AYAH›112:1›قُلْ هُوَ أَحَدٌ'] }), quran)
+    const accepted = [{ ...odd[0], note: 'printed so' }]
+    expect(setAside(odd, accepted)).toMatchObject({ findings: [], used: accepted })
+    expect(setAside(checkFatwa(fatwa({ answer: ['‹AYAH›112:1›قُلْ أَحَدٌ'] }), quran), accepted).findings).toHaveLength(1)
   })
 
   it('accepts either spelling of a word in a verse', () => {

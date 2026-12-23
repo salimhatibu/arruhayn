@@ -10,7 +10,7 @@
 //   staged/       the book being prepared, its report (<book>.html) and its sample (<book>.sample.json)
 //   published/    each book as last published from here; how staff edits are recognised, and where keys come from
 //   published-local/  the same for the local site
-//   corrections/  corrections made by hand
+//   corrections/  corrections made by hand, and (<book>.accepted.json) findings a person has settled from the page
 //
 // Publishing needs the sample: 5% of what would change (at least 20), picked at random, each compared with the printed page.
 // Put "ok" beside each one that matches its page word for word. One mistake means the cause is fixed and the book prepared again.
@@ -20,7 +20,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import path from 'node:path'
 
 import { BOOKS } from './books'
-import { checkBook, type Finding } from './check'
+import { checkBook, setAside, type Accepted, type Finding } from './check'
 import { applyCorrections, type Correction } from './corrections'
 import type { Extracted } from './extract'
 import { assignKeys, type Published } from './keys'
@@ -118,7 +118,9 @@ const corrected = applyCorrections(fatwas, load<Correction[]>(file('corrections'
 fatwas = corrected.fatwas
 notes.unshift({ title: 'Corrections that no longer find their text', lines: corrected.unused.map((c) => `${c.key} ${c.field}: ${c.from.join(' ').slice(0, 90)}`) })
 console.log(`\n${corrected.applied} corrections applied, ${corrected.unused.length} not found`)
-findings.push(...checkBook(fatwas, load<Record<string, string>>(path.join(IMPORTS, 'quran-imlaei.json'), {})))
+const checked = setAside(checkBook(fatwas, load<Record<string, string>>(path.join(IMPORTS, 'quran-imlaei.json'), {})), load<Accepted[]>(file('corrections', '.accepted.json'), []))
+findings.push(...checked.findings)
+notes.push({ title: 'Stopped by the check, but printed that way in the book', lines: checked.used.map((a) => `${a.key}: ${a.rule} — ${a.note}`) })
 save(file('staged'), fatwas)
 save(file('staged', '.held.json'), [...new Set(findings.filter((f) => f.level === 'hold').map((f) => f.key))])
 

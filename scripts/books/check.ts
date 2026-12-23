@@ -110,6 +110,14 @@ export function checkFatwa(f: Extracted, quran: Quran): Finding[] {
   return out
 }
 
+// Something the check stops at that a person has compared with the page and found printed that way
+// (imports/corrections/<book>.accepted.json). It counts for that exact finding only: if the text changes, it is stopped again.
+export type Accepted = { key: string; rule: string; detail: string; note: string }
+export function setAside(findings: Finding[], accepted: Accepted[]) {
+  const ok = (f: Finding) => accepted.some((a) => a.key === f.key && a.rule === f.rule && a.detail === f.detail)
+  return { findings: findings.filter((f) => !ok(f)), used: accepted.filter((a) => findings.some((f) => f.key === a.key && f.rule === a.rule && f.detail === a.detail)) }
+}
+
 // Faults that only show when the fatwas are seen together: the same question and answer printed twice.
 export function checkTogether(fatwas: Extracted[]): Finding[] {
   const out: Finding[] = []

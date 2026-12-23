@@ -6,7 +6,7 @@ import type { Extracted } from './extract'
 import { IMPORTS } from './pages'
 import { readExport } from './telegram-common'
 
-const file = path.join(IMPORTS, 'extracted', 'telegram-fatawa-boxes.json')
+const file = path.join(IMPORTS, 'staged', 'telegram-fatawa-boxes.json')
 const MAP: [RegExp, string][] = [
   [/ibnbaz|binbaz|ibnbaaz|binbaaz|abdulazeezibnbaz/, 'Imam Ibn Baz'],
   [/fawz/, 'Shaykh Salih al-Fawzan'],

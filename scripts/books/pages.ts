@@ -7,6 +7,8 @@ import { promisify } from 'node:util'
 
 const run = promisify(execFile)
 export const IMPORTS = path.resolve(process.cwd(), 'imports')
+// Where the stages keep the fatwas they are working on. What is on the site is kept apart, in imports/published.
+export const EXTRACTED = path.resolve(process.env.BOOKS_DIR ?? path.join(IMPORTS, 'staged'))
 
 export function pageCount(pdf: string): number {
   const info = execFileSync('pdfinfo', [pdf], { encoding: 'utf8' })

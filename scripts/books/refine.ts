@@ -1,4 +1,4 @@
-// Second pass over the extracted fatwas (imports/extracted/*.json), run after extract.ts:
+// Second pass over the extracted fatwas (imports/staged/*.json). `pnpm books <book>` runs it after extract.ts; alone:
 //
 //   pnpm exec tsx scripts/books/refine.ts            all books
 //   pnpm exec tsx scripts/books/refine.ts traveler   some books
@@ -17,12 +17,12 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import path from 'node:path'
 import { promisify } from 'node:util'
 import { BOOKS } from './books'
-import { IMPORTS } from './pages'
+import { EXTRACTED, IMPORTS } from './pages'
 
 const run = promisify(execFile)
-const dir = path.join(IMPORTS, 'extracted')
+const dir = EXTRACTED
 const only = process.argv.slice(2)
-const files = readdirSync(dir).filter((f) => f.endsWith('.json') && f !== 'bios.json' && (!only.length || only.includes(f.replace(/\.json$/, ''))))
+const files = readdirSync(dir).filter((f) => f.endsWith('.json') && /^[a-z0-9-]+\.json$/.test(f) && f !== 'bios.json' && (!only.length || only.includes(f.replace(/\.json$/, ''))))
 
 type Fatwa = { key: string; book: string; title: string; question: string[]; answer: string[]; sources: string[]; [k: string]: unknown }
 const IMG = /‹IMG›(\d+),(\d+),(\d+),(\d+),(\d+),(\d+)(?:,\d+)?/
@@ -60,13 +60,14 @@ async function readCrop(book: string, marker: string): Promise<CropRead> {
 // Known words: a system word list, plus every word the fatwas themselves use often (transliterated terms).
 const DICT = new Set(readFileSync('/usr/share/dict/words', 'utf8').split('\n').map((w) => w.toLowerCase()))
 const corpus = new Map<string, number>()
-const allBooks = readdirSync(dir).filter((f) => f.endsWith('.json') && f !== 'bios.json')
+const published = path.join(IMPORTS, 'published')
+const allBooks = readdirSync(published).filter((f) => /^[a-z0-9-]+\.json$/.test(f) && f !== 'bios.json')
 for (const f of allBooks)
-  for (const fw of JSON.parse(readFileSync(path.join(dir, f), 'utf8')) as Fatwa[])
+  for (const fw of JSON.parse(readFileSync(path.join(published, f), 'utf8')) as Fatwa[])
     for (const w of [...fw.question, ...fw.answer].join(' ').toLowerCase().match(/[a-z’'‘-]+/g) ?? []) corpus.set(w, (corpus.get(w) ?? 0) + 1)
 const bigrams = new Map<string, number>()
 for (const f of allBooks)
-  for (const fw of JSON.parse(readFileSync(path.join(dir, f), 'utf8')) as Fatwa[]) {
+  for (const fw of JSON.parse(readFileSync(path.join(published, f), 'utf8')) as Fatwa[]) {
     const ws = [...fw.question, ...fw.answer].join(' ').toLowerCase().match(/[a-z]+/g) ?? []
     for (let i = 1; i < ws.length; i++) bigrams.set(`${ws[i - 1]} ${ws[i]}`, (bigrams.get(`${ws[i - 1]} ${ws[i]}`) ?? 0) + 1)
   }
@@ -235,6 +236,20 @@ const trimNoise = (t: string) => {
 
 const stats = { english: 0, quran: 0, salutation: 0, kept: 0, header: 0 }
 
+// Every change this pass makes to the words, so that it can be read in the report (some are wrong: they are guesses).
+const edits: { key: string; book: string; from: string; to: string }[] = []
+const tidyLogged = (f: Fatwa, t: string) => {
+  const now = tidyText(t)
+  if (now === t) return now
+  const [a, b] = [t.split(' '), now.split(' ')]
+  let s = 0
+  while (s < a.length && s < b.length && a[s] === b[s]) s++
+  let e = 0
+  while (e < a.length - s && e < b.length - s && a[a.length - 1 - e] === b[b.length - 1 - e]) e++
+  edits.push({ key: f.key, book: f.book, from: a.slice(s, a.length - e).join(' ').slice(0, 200), to: b.slice(s, b.length - e).join(' ').slice(0, 200) })
+  return now
+}
+
 async function refineFatwa(f: Fatwa, quran: Verse[]) {
   for (const field of ['question', 'answer'] as const) {
     const paras = f[field]
@@ -243,7 +258,7 @@ async function refineFatwa(f: Fatwa, quran: Verse[]) {
       const p = paras[i]
       const m = p.trim().match(new RegExp(`^${IMG.source}$`))
       if (!m) {
-        out.push(p.startsWith('‹') ? p : tidyText(p))
+        out.push(p.startsWith('‹') ? p : tidyLogged(f, p))
         continue
       }
       const [, , dpi, , y, w] = m.map(Number)
@@ -381,9 +396,10 @@ console.log()
 for (const [file, fatwas] of byFile) {
   for (const f of fatwas) {
     await refineFatwa(f, quran)
-    f.title = tidyText(f.title)
+    f.title = tidyLogged(f, f.title)
     n++
   }
   writeFileSync(path.join(dir, file), JSON.stringify(fatwas, null, 2))
+  writeFileSync(path.join(dir, file.replace(/json$/, 'edits.json')), JSON.stringify(edits.filter((e) => e.book === fatwas[0]?.book), null, 1))
 }
 console.log(`${n} fatwas: ${stats.english} lines back as text, ${stats.quran} ayahs as text, ${stats.salutation} ﷺ from pictures, ${stats.header} headers dropped, ${stats.kept} pictures kept`)

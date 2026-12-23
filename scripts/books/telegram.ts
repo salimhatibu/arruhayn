@@ -1,5 +1,5 @@
-// Turns a Telegram Desktop export of a fatwa channel (Export chat history → HTML) into imports/extracted/<slug>.json,
-// the same shape the book extractor writes, so `pnpm import:books` imports it.
+// Turns a Telegram Desktop export of a fatwa channel (Export chat history → HTML) into imports/staged/<slug>.json,
+// the same shape the book extractor writes, so `pnpm books <slug>` checks and publishes it.
 //
 //   pnpm exec tsx scripts/books/telegram.ts "<export folder>" <slug> <channel username>
 //
@@ -72,5 +72,5 @@ for (const post of readExport(folder)) {
     fatwas.push(f)
   })
 }
-writeFileSync(path.join(IMPORTS, 'extracted', `${slug}.json`), JSON.stringify(fatwas, null, 2))
+writeFileSync(path.join(IMPORTS, 'staged', `${slug}.json`), JSON.stringify(fatwas, null, 2))
 console.log(`${qa} question-and-answer posts: ${fatwas.length} fatwas kept, ${uncited} without a book reference left out, ${dupes} repeats left out`)

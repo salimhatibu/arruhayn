@@ -1,4 +1,4 @@
-// Third pass over the extracted fatwas, after refine.ts and ocr-arabic.ts:
+// Third pass over the extracted fatwas, after refine.ts and ocr-arabic.ts (`pnpm books <book>` runs the first of these):
 //
 //   pnpm exec tsx scripts/books/match-arabic.ts quran              pictures of ayahs -> the ayah's text
 //   pnpm exec tsx scripts/books/match-arabic.ts hadith-queries     writes imports/hadith-queries.json for sunnah.com
@@ -10,11 +10,13 @@
 // one passage; the replacement is that passage exactly as the source gives it, with its diacritics.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { IMPORTS } from './pages'
+import { EXTRACTED, IMPORTS } from './pages'
 
-const dir = path.join(IMPORTS, 'extracted')
+const dir = EXTRACTED
 const ocr: Record<string, string> = JSON.parse(readFileSync(path.join(IMPORTS, 'crop-ocr-ar.json'), 'utf8'))
 type Fatwa = { key: string; book: string; question: string[]; answer: string[]; [k: string]: unknown }
+// quran <book>: only that book.
+const only = process.argv[2] === 'quran' ? process.argv[3] : undefined
 const IMG = /^‹IMG›(\d+),(\d+),(\d+),(\d+),(\d+),(\d+)/
 
 // ---------------------------------------------------------------- Arabic without its variations
@@ -97,7 +99,7 @@ const readable = (marker: string, book: string) => {
 }
 
 function forEachPicture(fn: (f: Fatwa, field: 'question' | 'answer', i: number, words: string[]) => void) {
-  const files = readdirSync(dir).filter((f) => f.endsWith('.json') && f !== 'bios.json')
+  const files = readdirSync(dir).filter((f) => /^[a-z0-9-]+\.json$/.test(f) && f !== 'bios.json' && (!only || f === `${only}.json`))
   const all = new Map<string, Fatwa[]>()
   for (const file of files) {
     const fatwas = JSON.parse(readFileSync(path.join(dir, file), 'utf8')) as Fatwa[]

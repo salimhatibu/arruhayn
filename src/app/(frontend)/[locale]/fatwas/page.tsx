@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import type { Where } from 'payload'
 
 import { FatwaList } from '@/components/site/FatwaList'
+import { FilterPanel } from '@/components/site/FilterPanel'
 import { Icon } from '@/components/site/Icon'
 import { Pager } from '@/components/site/Pager'
 import { TopicTree } from '@/components/site/TopicTree'
@@ -197,7 +198,7 @@ export default async function FatwasPage({ params, searchParams }: Props) {
           ) : null}
           {pager ? <Pager locale={locale} page={pager.page} totalPages={pager.totalPages} makeHref={href} /> : null}
         </div>
-        <aside className="filters" aria-label={d.topics}>
+        <FilterPanel key={`${topic?.id}-${scholar?.id}-${query}`} label={d.browseFilters} current={topic?.name ?? scholar?.name} title={d.browseFilters}>
           <h2 className="rule-head">{d.topics}</h2>
           <TopicTree roots={tree.roots} active={topic} locale={locale} allLabel={d.allTopics} total={tree.total} />
           {scholars.docs.length ? (
@@ -221,7 +222,7 @@ export default async function FatwasPage({ params, searchParams }: Props) {
               {d.home.askButton}
             </Link>
           </div>
-        </aside>
+        </FilterPanel>
       </div>
     </div>
   )

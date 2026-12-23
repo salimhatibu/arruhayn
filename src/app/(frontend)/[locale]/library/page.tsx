@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { LocalTime } from '@/components/site/LocalTime'
 import { t, type Locale } from '@/i18n/dictionary'
-import { formatDuration, speakerName, textDir } from '@/lib/format'
+import { calmTitle, speakerName, textDir } from '@/lib/format'
 import { getPayloadClient } from '@/lib/payload'
 
 type Props = { params: Promise<{ locale: Locale }>; searchParams: Promise<{ topic?: string }> }
@@ -53,7 +53,7 @@ export default async function LibraryPage({ params, searchParams }: Props) {
         <div className="duroos-section-head"><div><p className="section-kicker">{d.library.kicker}</p><h2>{d.library.collection}</h2></div><Link className="read-link" href={`/${locale}/library/recordings`}>{d.library.viewRecordings} →</Link></div>
         {recordings.docs.length ? <ul className="duroos-list">{recordings.docs.map((r) => (
           <li key={r.id}><Link href={`/${locale}/library/${r.id}?play=1`} className="duroos-row">
-            <span><strong {...textDir(r.title, locale)}>{r.title}</strong><small>{speakerName(r)}{r.durationSeconds ? ` · ${formatDuration(r.durationSeconds)}` : ''}</small></span>
+            <span><strong {...textDir(r.title, locale)}>{calmTitle(r.title)}</strong><small>{[r.episodeNumber != null ? d.library.episode(r.episodeNumber) : null, r.durationSeconds ? d.library.length(Math.round(r.durationSeconds / 60)) : null, speakerName(r)].filter(Boolean).join(' · ')}</small></span>
             <span className="duroos-play" aria-label={d.library.play}>▶</span>
           </Link></li>
         ))}</ul> : <p className="empty-state">{d.library.none}</p>}

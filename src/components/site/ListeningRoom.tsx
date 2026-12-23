@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 
 import { t, type Locale } from '@/i18n/dictionary'
+import { formatFileSize } from '@/lib/download'
 import { formatDuration } from '@/lib/format'
 import { useLocalValue } from '@/lib/use-local'
 
@@ -22,8 +23,14 @@ export type RoomRecording = {
   date: string
   duration?: number | null
   src: string
+  download?: string
+  sizeBytes?: number | null
   description?: string | null
   episodeNumber?: number
+  series?: string
+  artwork?: string
+  previous?: { id: number; label: string }
+  next?: { id: number; label: string }
   topics: { slug: string; name: string }[]
 }
 
@@ -104,6 +111,8 @@ export function ListeningRoom({
   const d = t(locale)
   const L = d.library
   const audio = useRef<HTMLAudioElement>(null)
+  const previousLink = useRef<HTMLAnchorElement>(null)
+  const nextLink = useRef<HTMLAnchorElement>(null)
   const [selectedId, setSelectedId] = useState(initialId ?? recordings[0]?.id)
   const current = useMemo(() => recordings.find((r) => r.id === selectedId) ?? recordings[0], [recordings, selectedId])
   const [playing, setPlaying] = useState(false)
@@ -154,6 +163,51 @@ export function ListeningRoom({
     const a = audio.current
     if (a) a.currentTime = Math.max(0, Math.min(a.duration || Infinity, a.currentTime + by))
   }, [])
+
+  // The lock screen, headphone buttons and the browser's own media controls: what is playing, and
+  // skipping within it or to the episodes either side.
+  useEffect(() => {
+    if (!('mediaSession' in navigator) || !current) return
+    const session = navigator.mediaSession
+    const name = [current.episodeNumber != null ? L.episode(current.episodeNumber) : null, current.title].filter(Boolean).join(' · ')
+    if (typeof MediaMetadata !== 'undefined') {
+      session.metadata = new MediaMetadata({
+        title: name,
+        artist: current.teacher ?? d.siteName,
+        album: current.series ?? d.siteName,
+        artwork: [{ src: current.artwork ?? '/brand/apple-touch-icon.png' }],
+      })
+    }
+    const actions: [MediaSessionAction, MediaSessionActionHandler | null][] = [
+      ['play', () => void audio.current?.play().catch(() => setPlayBlocked(true))],
+      ['pause', () => audio.current?.pause()],
+      ['seekbackward', (e) => skip(-(e.seekOffset || 15))],
+      ['seekforward', (e) => skip(e.seekOffset || 30)],
+      ['seekto', (e) => { if (audio.current && e.seekTime != null) audio.current.currentTime = e.seekTime }],
+      ['previoustrack', current.previous ? () => previousLink.current?.click() : null],
+      ['nexttrack', current.next ? () => nextLink.current?.click() : null],
+    ]
+    const set = (action: MediaSessionAction, handler: MediaSessionActionHandler | null) => {
+      try {
+        session.setActionHandler(action, handler)
+      } catch {
+        // This browser does not have that button.
+      }
+    }
+    for (const [action, handler] of actions) set(action, handler)
+    return () => {
+      for (const [action] of actions) set(action, null)
+      session.metadata = null
+    }
+  }, [current, skip, d.siteName, L])
+
+  // Tells those controls how far along it is. Only needed when playing starts, stops or jumps.
+  function reportPosition() {
+    const a = audio.current
+    if (!a || !('mediaSession' in navigator) || !navigator.mediaSession.setPositionState) return
+    if (!Number.isFinite(a.duration) || a.duration <= 0 || a.currentTime > a.duration) return
+    navigator.mediaSession.setPositionState({ duration: a.duration, position: a.currentTime, playbackRate: a.playbackRate || 1 })
+  }
 
   const nextSpeed = () => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length] ?? 1)
 
@@ -235,13 +289,29 @@ export function ListeningRoom({
               <span className="control-label">{L.speed}</span>
             </div>
           </div>
-          <p className="stage-hint">{L.hint}</p>
+          <p className="stage-hint stage-keys">{L.hint}</p>
           {playBlocked ? <p className="stage-hint" role="status">{L.playBlocked}</p> : null}
           {storageUnavailable ? <p className="stage-hint" role="status">{L.storageUnavailable}</p> : null}
+
+          {current.previous || current.next ? (
+            <nav className="stage-nav" aria-label={L.episodes}>
+              {current.previous ? (
+                <Link ref={previousLink} href={`/${locale}/library/${current.previous.id}?play=1`} aria-label={`${L.previous}: ${current.previous.label}`}>
+                  <span aria-hidden="true" className="stage-nav-arrow">←</span> {current.previous.label}
+                </Link>
+              ) : null}
+              {current.next ? (
+                <Link ref={nextLink} className="stage-nav-next" href={`/${locale}/library/${current.next.id}?play=1`} aria-label={`${L.next}: ${current.next.label}`}>
+                  {current.next.label} <span aria-hidden="true" className="stage-nav-arrow">→</span>
+                </Link>
+              ) : null}
+            </nav>
+          ) : null}
 
           <div className="stage-foot">
             <span className="stage-foot-label">{L.nowListening}</span>
             <span className="stage-foot-title" dir="auto">
+              {current.episodeNumber != null ? `${L.episode(current.episodeNumber)} · ` : ''}
               {current.title}
             </span>
             <input
@@ -267,7 +337,12 @@ export function ListeningRoom({
             key={current.id}
             src={current.src}
             preload="metadata"
-            onPlay={() => setPlaying(true)}
+            onPlay={() => {
+              setPlaying(true)
+              reportPosition()
+            }}
+            onSeeked={reportPosition}
+            onRateChange={reportPosition}
             onPause={(e) => {
               setPlaying(false)
               if (!e.currentTarget.ended) setSaved(e.currentTarget.currentTime > 0 ? e.currentTarget.currentTime : null)
@@ -314,7 +389,7 @@ export function ListeningRoom({
           <div>
             <p className="section-kicker">{L.selected}</p>
             {current.episodeNumber != null ? <p className="section-kicker">{L.episode(current.episodeNumber)}</p> : null}
-            <h2 dir="auto">{current.title}</h2>
+            <h1 dir="auto">{current.title}</h1>
             <p className="byline-mono">
               {current.teacher ? <span>{current.teacher}</span> : null}
               <span>{current.date}</span>
@@ -354,6 +429,12 @@ export function ListeningRoom({
               </button>
             ) : null}
             <div className="room-share">
+              {current.download ? (
+                <a className="btn secondary small" href={current.download} download aria-label={L.downloadRecording(formatFileSize(current.sizeBytes, locale))}>
+                  <Icon name="download" size={15} />
+                  {[L.download, formatFileSize(current.sizeBytes, locale)].filter(Boolean).join(' · ')}
+                </a>
+              ) : null}
               <BookmarkButton
                 type="r"
                 id={current.id}

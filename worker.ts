@@ -4,11 +4,12 @@
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore
 import { default as handler } from './.open-next/worker.js'
+import { isShared, sharedPage } from './src/lib/shared-pages'
 
 const STAFF_ROUTES = /^\/(admin|api|teach|svc\/staff)(\/|$)/
 const PUBLIC_PAGES = /^\/(en|ar)(\/|$)/
 
-type Env = CloudflareEnv & { SITE_MODE?: string; JOBS_SECRET?: string; ADMIN_URL?: string; PUBLIC_URL?: string }
+type Env = CloudflareEnv & { SITE_MODE?: string; JOBS_SECRET?: string; ADMIN_URL?: string; PUBLIC_URL?: string; CF_VERSION_METADATA?: { id: string } }
 
 export default {
   async fetch(request, env, ctx) {
@@ -33,6 +34,15 @@ export default {
       if (PUBLIC_PAGES.test(pathname) && env.PUBLIC_URL) {
         return Response.redirect(new URL(pathname + url.search, env.PUBLIC_URL), 302)
       }
+    }
+    const version = env.CF_VERSION_METADATA?.id
+    if (env.SITE_MODE === 'public' && version && isShared(request)) {
+      return sharedPage(request, {
+        build: () => handler.fetch(new Request(request), env, ctx),
+        store: (caches as unknown as { default: Cache }).default,
+        version,
+        waitUntil: (promise) => ctx.waitUntil(promise),
+      })
     }
     return handler.fetch(request, env, ctx)
   },

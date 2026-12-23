@@ -54,9 +54,7 @@ export default async function ScholarsPage({ params }: Props) {
               <span>{d.scholarsPage.fatwas(counts.get(s.id) ?? 0).replace(/\d+/, (n) => formatNumber(Number(n), locale))}</span>
               {s.qualifications ? <span>{s.qualifications}</span> : null}
             </p>
-            <p className={s.bio ? undefined : 'muted'} {...(s.bio ? textDir(s.bio, locale) : {})}>
-              {s.bio ? excerpt(s.bio.split(/\n{2,}/)[0], 320) : d.scholarsPage.noBio}
-            </p>
+            {s.bio ? <p {...textDir(s.bio, locale)}>{excerpt(s.bio.split(/\n{2,}/)[0], 320)}</p> : null}
           </li>
         ))}
       </ul>

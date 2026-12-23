@@ -4,12 +4,18 @@ import Link from 'next/link'
 import { useCallback, useState, useSyncExternalStore } from 'react'
 
 import { t, type Locale } from '@/i18n/dictionary'
+import { formatFileSize } from '@/lib/download'
+import { textDir } from '@/lib/format'
+
+import { Icon } from './Icon'
 
 export type SeriesEpisodeItem = {
   key: string
   number: number
   classId?: number
-  recordings: { id: number; duration?: number | null }[]
+  title?: string
+  date?: string
+  recordings: { id: number; duration?: number | null; sizeBytes?: number | null; download?: string }[]
 }
 
 const changeEvent = 'series-progress'
@@ -79,17 +85,29 @@ export function SeriesEpisodes({ seriesId, episodes, locale }: { seriesId: numbe
     <ol className="series-episodes">
       {episodes.map((episode, index) => {
         const first = episode.recordings[0]
+        const minutes = Math.round(episode.recordings.reduce((sum, recording) => sum + (recording.duration || 0), 0) / 60)
+        const about = [minutes ? L.length(minutes) : null, episode.date].filter(Boolean).join(' · ')
         const primaryHref = first ? `/${locale}/library/${first.id}?play=1` : `/${locale}/live/${episode.classId}`
         return <li className="series-episode" key={episode.key}>
           <div className="series-episode-row">
-            <input type="checkbox" checked={progress[index].checked} onChange={(event) => setComplete(episode, event.target.checked)} aria-label={L.markEpisodeComplete(episode.number)} />
+            <label className="series-episode-check"><input type="checkbox" checked={progress[index].checked} onChange={(event) => setComplete(episode, event.target.checked)} aria-label={L.markEpisodeComplete(episode.number)} /></label>
             <Link className="series-episode-main" href={primaryHref}>
-              <span className="series-episode-number">{L.episode(episode.number)}</span>
+              <span className="series-episode-text">
+                <span className="series-episode-number">{L.episode(episode.number)}</span>
+                {episode.title ? <span className="series-episode-title" {...textDir(episode.title, locale)}>{episode.title}</span> : null}
+                {about ? <span className="series-episode-about">{about}</span> : null}
+              </span>
               <span className="series-episode-action">{first ? L.play : L.classPage} <span aria-hidden="true">{first ? '▶' : '→'}</span></span>
             </Link>
+            {first?.download ? <a className="series-episode-download" href={first.download} download
+              aria-label={L.downloadEpisode(episode.number, formatFileSize(first.sizeBytes, locale))}>
+              <Icon name="download" size={20} />
+              <span>{formatFileSize(first.sizeBytes, locale) || L.download}</span>
+            </a> : null}
           </div>
           {episode.recordings.length > 1 || (episode.classId && first) ? <div className="series-episode-extra">
             {episode.recordings.slice(1).map((recording, i) => <Link key={recording.id} href={`/${locale}/library/${recording.id}?play=1`}>{L.playPart(i + 2)}</Link>)}
+            {episode.recordings.slice(1).map((recording, i) => recording.download ? <a key={`d${recording.id}`} href={recording.download} download>{L.downloadPart(i + 2)} {formatFileSize(recording.sizeBytes, locale)}</a> : null)}
             {episode.classId && first ? <Link href={`/${locale}/live/${episode.classId}`}>{L.classPage}</Link> : null}
           </div> : null}
         </li>

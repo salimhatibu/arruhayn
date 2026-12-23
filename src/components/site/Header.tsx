@@ -13,6 +13,7 @@ export function Header({ locale }: { locale: Locale }) {
     ['/library', d.nav.library],
     ['/calendar', d.nav.calendar],
     ['/guides', d.nav.guides],
+    ['/ask', d.nav.ask],
     ['/saved', d.nav.saved],
   ]
   return (

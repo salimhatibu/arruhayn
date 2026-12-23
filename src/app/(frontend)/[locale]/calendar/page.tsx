@@ -96,17 +96,17 @@ export default async function CalendarPage({ params, searchParams }: Props) {
       <h1>{d.calendar.title}</h1>
       <p className="muted reading">{d.calendar.intro}</p>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', margin: '1.5rem 0 1rem' }}>
-        <Link className="btn secondary small" href={monthParam(-1)} aria-label={d.calendar.prev}>
+      <div className="cal-nav">
+        <Link className="btn secondary small cal-arrow" href={monthParam(-1)} aria-label={d.calendar.prev}>
           {locale === 'ar' ? '→' : '←'}
         </Link>
-        <h2 style={{ margin: 0 }}>
-          {monthName} <span className="muted" style={{ fontSize: '1rem' }}>· {hijriRange}</span>
+        <h2>
+          {monthName} <span className="muted">{hijriRange}</span>
         </h2>
-        <Link className="btn secondary small" href={monthParam(1)} aria-label={d.calendar.next}>
+        <Link className="btn secondary small cal-arrow" href={monthParam(1)} aria-label={d.calendar.next}>
           {locale === 'ar' ? '←' : '→'}
         </Link>
-        <div className="tags" style={{ marginInlineStart: 'auto' }}>
+        <div className="tags">
           {(
             [
               ['classes', d.calendar.classes],

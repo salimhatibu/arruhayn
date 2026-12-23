@@ -2,13 +2,19 @@ import Link from 'next/link'
 
 import type { Fatwa, Topic } from '@/payload-types'
 import { t, type Locale } from '@/i18n/dictionary'
-import { formatDate, formatNumber, textDir } from '@/lib/format'
-import { excerpt } from '@/lib/lexical'
+import { formatDate, formatNumber, repeatsTitle, textDir } from '@/lib/format'
+import { excerpt, lexicalToText } from '@/lib/lexical'
 
 import { ShareButton } from './ShareButton'
 
 export const fatwaTopics = (f: Fatwa) =>
   (f.topics ?? []).filter((x): x is Topic => typeof x === 'object')
+
+// The lines under a headline: the question, or the start of the answer when the headline already is
+// the question.
+export function fatwaDeck(f: Fatwa): string {
+  return (repeatsTitle(f.title, f.question) && lexicalToText(f.answer as never)) || f.question
+}
 
 // The line above a headline, newspaper style: the fatwa number in red and its topic in a box.
 export function Dateline({
@@ -72,8 +78,8 @@ export function FatwaList({ fatwas, locale, level = 'h3' }: { fatwas: Fatwa[]; l
             <Title className="story-title" {...textDir(f.title, locale)}>
               <Link href={`/${locale}/fatwas/${f.number}`}>{f.title}</Link>
             </Title>
-            <p className="story-deck" {...textDir(f.question, locale)}>
-              {excerpt(f.question, 200)}
+            <p className="story-deck" {...textDir(fatwaDeck(f), locale)}>
+              {excerpt(fatwaDeck(f), 200)}
             </p>
             <p className="byline-mono">
               {scholar ? <span>{scholar.name}</span> : null}

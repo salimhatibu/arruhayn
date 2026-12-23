@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 
-import { Dateline, fatwaTopics, StoryActions } from '@/components/site/FatwaList'
+import { Dateline, fatwaDeck, fatwaTopics, StoryActions } from '@/components/site/FatwaList'
 import { HeroArt } from '@/components/site/HeroArt'
 import { Icon, type IconName } from '@/components/site/Icon'
 import { NewsletterBand } from '@/components/site/NewsletterBand'
@@ -11,7 +11,8 @@ import { LocalTime } from '@/components/site/LocalTime'
 import type { Fatwa } from '@/payload-types'
 import { t, type Locale } from '@/i18n/dictionary'
 import { fastNotice } from '@/lib/fasting'
-import { formatDate, formatNumber, textDir } from '@/lib/format'
+import { calmTitle, formatDate, formatNumber, speakerName, textDir } from '@/lib/format'
+import { frontPageFatwas } from '@/lib/front-page'
 import { formatGregorian, formatHijri, toHijri, utcDay } from '@/lib/hijri'
 import { excerpt } from '@/lib/lexical'
 import { getMonthOverrides, getPayloadClient } from '@/lib/payload'
@@ -103,7 +104,8 @@ export default async function Home({ params }: { params: Promise<{ locale: Local
   const d = t(locale)
   const payload = await getPayloadClient()
   const published = { status: { equals: 'published' } } as const
-  const [news, newsletters, fatwas, tree, classes, overrides] = await Promise.all([
+  const today = utcDay(new Date())
+  const [news, newsletters, fatwas, tree, classes, overrides, recordings, front] = await Promise.all([
     payload.find({
       collection: 'news',
       locale,
@@ -125,7 +127,7 @@ export default async function Home({ params }: { params: Promise<{ locale: Local
       locale,
       where: published,
       sort: '-publishedAt',
-      limit: 15,
+      limit: 6,
       depth: 1,
     }),
     getTopicTree(locale),
@@ -143,9 +145,17 @@ export default async function Home({ params }: { params: Promise<{ locale: Local
       depth: 0,
     }),
     getMonthOverrides(),
+    payload.find({ collection: 'recordings', locale, where: published, sort: '-publishedAt', limit: 3, depth: 1 }),
+    getTopicTree(locale).then(async (tree) => {
+      const ids = await frontPageFatwas(tree.byId, today, 9)
+      const found = ids.length
+        ? await payload.find({ collection: 'fatwas', locale, where: { and: [{ id: { in: ids } }, published] }, limit: ids.length, depth: 1 })
+        : null
+      const byId = new Map(found?.docs.map((f) => [f.id, f]))
+      return ids.map((id) => byId.get(id)).filter((f): f is Fatwa => Boolean(f))
+    }),
   ])
 
-  const today = utcDay(new Date())
   const hijri = toHijri(today, overrides)
   const fast = fastNotice(today, overrides)
   // The categories people browse by: the sections of Fiqh (Prayer, Marriage...) alongside the other
@@ -154,10 +164,10 @@ export default async function Home({ params }: { params: Promise<{ locale: Local
     .flatMap((r) => (r.slug === 'fiqh' ? r.children : [r]))
     .filter((tp) => tp.count > 0)
     .sort((a, b) => b.count - a.count)
-  const [lead, ...rest] = fatwas.docs
+  const [lead, ...rest] = front.length ? front : fatwas.docs
   const side = rest.slice(0, 2)
   const edition = rest.slice(2, 8)
-  const more = rest.slice(8, 14)
+  const more = fatwas.docs
   const total = tree.total
 
   const fatwaStories = more.map((f, i) => {
@@ -170,7 +180,7 @@ export default async function Home({ params }: { params: Promise<{ locale: Local
         labelHref={topic ? `/${locale}/fatwas?topic=${topic.slug}` : undefined}
         href={`/fatwas/${f.number}`}
         title={f.title}
-        deck={f.question}
+        deck={fatwaDeck(f)}
         locale={locale}
       />
     )
@@ -289,8 +299,8 @@ export default async function Home({ params }: { params: Promise<{ locale: Local
                 <h2 className="front-title" {...textDir(lead.title, locale)}>
                   <Link href={`/${locale}/fatwas/${lead.number}`}>{lead.title}</Link>
                 </h2>
-                <p className="front-deck dropcap" {...textDir(lead.question, locale)}>
-                  {excerpt(lead.question, 320)}
+                <p className="front-deck dropcap" {...textDir(fatwaDeck(lead), locale)}>
+                  {excerpt(fatwaDeck(lead), 320)}
                 </p>
                 <Byline fatwa={lead} locale={locale} />
                 <StoryActions
@@ -308,8 +318,8 @@ export default async function Home({ params }: { params: Promise<{ locale: Local
                     <h3 className="story-title" {...textDir(f.title, locale)}>
                       <Link href={`/${locale}/fatwas/${f.number}`}>{f.title}</Link>
                     </h3>
-                    <p className="story-deck" {...textDir(f.question, locale)}>
-                      {excerpt(f.question, 140)}
+                    <p className="story-deck" {...textDir(fatwaDeck(f), locale)}>
+                      {excerpt(fatwaDeck(f), 140)}
                     </p>
                     <StoryActions href={`/fatwas/${f.number}`} title={f.title} locale={locale} />
                   </article>
@@ -354,6 +364,42 @@ export default async function Home({ params }: { params: Promise<{ locale: Local
             <p className="story-deck">{d.noFatwas}</p>
           )}
 
+          {recordings.docs.length ? (
+            <section className="paper-section home-duroos">
+              <div>
+                <p className="section-kicker">{d.nav.library}</p>
+                <h2>{d.home.listen}</h2>
+                <p className="section-deck">{d.home.listenBody}</p>
+                <Link className="read-link" href={`/${locale}/library`}>
+                  {d.library.viewRecordings}
+                </Link>
+              </div>
+              <ul className="duroos-list">
+                {recordings.docs.map((r) => (
+                  <li key={r.id}>
+                    <Link href={`/${locale}/library/${r.id}?play=1`} className="duroos-row">
+                      <span>
+                        <strong {...textDir(r.title, locale)}>{calmTitle(r.title)}</strong>
+                        <small>
+                          {[
+                            r.episodeNumber != null ? d.library.episode(r.episodeNumber) : null,
+                            r.durationSeconds ? d.library.length(Math.round(r.durationSeconds / 60)) : null,
+                            speakerName(r),
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </small>
+                      </span>
+                      <span className="duroos-play" role="img" aria-label={d.library.play}>
+                        ▶
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
           {edition.length ? (
             <section className="paper-section">
               <h2 className="rule-head">{d.paper.inThisEdition}</h2>
@@ -368,7 +414,7 @@ export default async function Home({ params }: { params: Promise<{ locale: Local
                       labelHref={topic ? `/${locale}/fatwas?topic=${topic.slug}` : undefined}
                       href={`/fatwas/${f.number}`}
                       title={f.title}
-                      deck={f.question}
+                      deck={fatwaDeck(f)}
                       meta={<Byline fatwa={f} locale={locale} />}
                       locale={locale}
                     />

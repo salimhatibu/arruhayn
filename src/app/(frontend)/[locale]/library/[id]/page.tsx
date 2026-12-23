@@ -3,7 +3,8 @@ import { notFound } from 'next/navigation'
 import { cache } from 'react'
 
 import { LibraryRoom } from '@/components/site/LibraryRoom'
-import type { Locale } from '@/i18n/dictionary'
+import { t, type Locale } from '@/i18n/dictionary'
+import { calmTitle } from '@/lib/format'
 import { getPayloadClient } from '@/lib/payload'
 
 type Props = { params: Promise<{ locale: Locale; id: string }>; searchParams: Promise<{ play?: string }> }
@@ -23,7 +24,7 @@ const getRecording = cache(async (locale: Locale, id: number) => {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, id } = await params
   const r = await getRecording(locale, Number(id))
-  return r ? { title: r.title, description: r.description ?? undefined } : {}
+  return r ? { title: [calmTitle(r.title), r.episodeNumber != null ? t(locale).library.episode(r.episodeNumber) : null].filter(Boolean).join(' · '), description: r.description ?? undefined } : {}
 }
 
 // One recording: the listening room with this recording chosen.

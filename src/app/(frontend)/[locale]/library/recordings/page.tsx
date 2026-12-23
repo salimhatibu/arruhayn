@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 
 import { t, type Locale } from '@/i18n/dictionary'
 import { coverImage } from '@/lib/cover'
-import { formatDuration, speakerName, textDir } from '@/lib/format'
+import { calmTitle, speakerName, textDir } from '@/lib/format'
 import { getPayloadClient, getTopics } from '@/lib/payload'
 
 type Props = { params: Promise<{ locale: Locale }>; searchParams: Promise<{ topic?: string }> }
@@ -37,7 +37,7 @@ export default async function RecordingsPage({ params, searchParams }: Props) {
   const used = new Set(eligible.flatMap((r) => (r.topics ?? []).map((tp) => typeof tp === 'object' ? tp.id : tp)))
   return (
     <div className="wrap duroos">
-      <p><Link className="read-link" href={`/${locale}/library`}>← {d.nav.library}</Link></p>
+      <p><Link className="read-link" href={`/${locale}/library`}>{locale === 'ar' ? '→' : '←'} {d.nav.library}</Link></p>
       <header className="duroos-header"><p className="section-kicker">{d.library.kicker}</p><h1>{d.library.collection}</h1><p className="section-deck">{d.library.resumeNotice}</p></header>
       {used.size ? <nav className="library-topics" aria-label={d.topics}>
         <Link className="chip-paper" href={`/${locale}/library/recordings`} aria-current={!topic}>{d.library.allTopics}</Link>
@@ -49,15 +49,15 @@ export default async function RecordingsPage({ params, searchParams }: Props) {
           {series.docs.filter((s) => grouped.has(s.id)).map((s) => {
             const cover = coverImage(s.cover)
             return <Link key={s.id} className="duroos-series-card" href={`/${locale}/library/series/${s.id}`}>
-              <span className="duroos-cover">{cover ? <img src={cover} alt="" /> : <span aria-hidden="true">✦</span>}</span>
-              <span className="duroos-series-title" {...textDir(s.title, locale)}>{s.title}</span><span className="duroos-row-action">{d.library.open} →</span>
+              <span className="duroos-cover">{cover ? <img src={cover} alt="" loading="lazy" decoding="async" /> : <span aria-hidden="true">✦</span>}</span>
+              <span className="duroos-series-title" {...textDir(s.title, locale)}>{calmTitle(s.title)}</span><span className="duroos-row-action">{d.library.open} →</span>
             </Link>
           })}
         </div>
       </section> : null}
       {standalone.length ? <section className="duroos-section"><h2>{d.library.standalone}</h2><ul className="duroos-list">
         {standalone.map((r) => <li key={r.id}><Link className="duroos-row" href={`/${locale}/library/${r.id}?play=1`}>
-          <span><strong {...textDir(r.title, locale)}>{r.title}</strong><small>{speakerName(r)}{r.durationSeconds ? ` · ${formatDuration(r.durationSeconds)}` : ''}</small></span><span className="duroos-play" aria-label={d.library.play}>▶</span>
+          <span><strong {...textDir(r.title, locale)}>{calmTitle(r.title)}</strong><small>{[r.episodeNumber != null ? d.library.episode(r.episodeNumber) : null, r.durationSeconds ? d.library.length(Math.round(r.durationSeconds / 60)) : null, speakerName(r)].filter(Boolean).join(' · ')}</small></span><span className="duroos-play" aria-label={d.library.play}>▶</span>
         </Link></li>)}
       </ul></section> : null}
       {!visible.length ? <p className="empty-state">{d.library.none}</p> : null}

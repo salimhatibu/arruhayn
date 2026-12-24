@@ -9,7 +9,7 @@ export const Recordings: CollectionConfig = {
     defaultColumns: ['title', 'speaker', 'status', 'publishedAt'],
     hidden: hiddenUnless('admin', 'teacher'),
     group: 'Classes',
-    description: 'Upload a recording from your computer. Recordings only appear in the library once published.',
+    description: 'Upload a video or audio recording from your computer. Videos are turned into MP3 first. Recordings only appear in the library once published.',
   },
   defaultSort: '-publishedAt',
   access: {

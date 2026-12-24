@@ -3,7 +3,7 @@ import { Link } from '@payloadcms/ui'
 
 import { formatHijri, toHijri, utcDay } from '@/lib/hijri'
 
-import { can, firstName, label, listHref, type Slug, tally, WAITING } from './desk'
+import { can, direction, firstName, label, listHref, type Slug, tally, WAITING } from './desk'
 import { Glyph } from './Glyph'
 import { Lattice } from './Lattice'
 import { LIST_ICONS, sentence } from './listMeta'
@@ -52,7 +52,7 @@ export async function Desk({ payload, user, permissions }: ServerProps) {
     find('classes', { and: [{ status: { equals: 'scheduled' } }, { startsAt: { greater_than: now } }] }, 'startsAt', 4),
     find('newsletters', { status: { equals: 'scheduled' } }, 'publishAt', 3),
     Promise.all(measuredFor.map(async (slug) => ({ slug, all: await tally(viewer, slug), done: await tally(viewer, slug, { status: { equals: 'published' } }) }))),
-    Promise.all(EDITED.map(async (slug) => (await find(slug, undefined, '-updatedAt', 5)).map((doc) => ({ slug, doc })))),
+    Promise.all(EDITED.map(async (slug) => (await find(slug, undefined, '-updatedAt', 8)).map((doc) => ({ slug, doc })))),
   ])
 
   const waiting = waitingFor.map((w, i) => ({ ...w, n: counts[i] })).filter((w) => w.n)
@@ -62,7 +62,7 @@ export async function Desk({ payload, user, permissions }: ServerProps) {
   const recent = edited
     .flat()
     .sort((a, b) => (a.doc.updatedAt < b.doc.updatedAt ? 1 : -1))
-    .slice(0, 5)
+    .slice(0, 8)
   const ahead = [
     ...classes.map((c) => ({ slug: 'classes' as Slug, id: c.id, title: c.title, at: c.startsAt })),
     ...issues.map((n) => ({ slug: 'newsletters' as Slug, id: n.id, title: n.title, at: n.publishAt })),
@@ -148,7 +148,7 @@ export async function Desk({ payload, user, permissions }: ServerProps) {
                         <Glyph d={LIST_ICONS.questions} />
                       </span>
                       <span className="desk-row__text">
-                        <strong dir="auto">{clip(q.question)}</strong>
+                        <strong dir={direction(q.question)}>{clip(q.question, 160)}</strong>
                         <small>Asked {when(q.createdAt)}</small>
                       </span>
                       <Glyph name="arrow" />
@@ -165,7 +165,7 @@ export async function Desk({ payload, user, permissions }: ServerProps) {
           </section>
 
           {recent.length ? (
-            <section className="desk-panel" aria-labelledby="desk-recent">
+            <section className="desk-panel desk-recent" aria-labelledby="desk-recent">
               <div className="desk-panel__head">
                 <h2 id="desk-recent">Recently changed</h2>
               </div>
@@ -193,7 +193,7 @@ export async function Desk({ payload, user, permissions }: ServerProps) {
 
         <div className="desk-side">
           {open('classes') || open('newsletters') ? (
-            <section className="desk-panel" aria-labelledby="desk-ahead">
+            <section className="desk-panel desk-coming" aria-labelledby="desk-ahead">
               <div className="desk-panel__head">
                 <h2 id="desk-ahead">Coming up</h2>
               </div>

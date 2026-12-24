@@ -34,9 +34,16 @@ export function NavShell({
   const { navOpen, navRef, setNavOpen, hydrated } = useNav()
   const isHere = (href: string) => pathname === href || pathname.startsWith(`${href}/`)
 
-  // On a phone the menu closes once a page has been chosen from it.
+  // On a phone the menu closes once a page has been chosen from it, and when a wide window or a turned
+  // tablet becomes narrow, so it never covers the page unasked.
   useEffect(() => {
-    if (window.matchMedia('(max-width: 1024px)').matches) setNavOpen(false)
+    const narrow = window.matchMedia('(max-width: 1024px)')
+    const close = () => {
+      if (narrow.matches) setNavOpen(false)
+    }
+    close()
+    narrow.addEventListener('change', close)
+    return () => narrow.removeEventListener('change', close)
   }, [pathname, setNavOpen])
 
   // The section being shown is always in view in the sidebar.
@@ -93,9 +100,6 @@ export function NavShell({
 
       <div className="desk-nav__foot">
         <Link className="desk-who" href="/admin/account" prefetch={false}>
-          <span className="desk-avatar" aria-hidden="true">
-            {who.name.trim().charAt(0).toUpperCase()}
-          </span>
           <span className="desk-who__text">
             <span className="desk-who__name">{who.name}</span>
             <span className="desk-who__roles">{who.roles}</span>

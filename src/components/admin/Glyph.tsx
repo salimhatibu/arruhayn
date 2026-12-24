@@ -17,7 +17,7 @@ export type GlyphName = keyof typeof PATHS
 
 export function Glyph({ name, d, size = 18 }: { name?: GlyphName; d?: string; size?: number }) {
   return (
-    <svg className="glyph" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg className="glyph" width={size} height={size} style={{ width: `${size / 15}rem`, height: `${size / 15}rem` }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={d ?? PATHS[name ?? 'arrow']} />
     </svg>
   )

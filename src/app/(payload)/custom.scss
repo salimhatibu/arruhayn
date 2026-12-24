@@ -67,7 +67,7 @@
   --style-radius-s: 7px;
   --style-radius-m: 9px;
   --style-radius-l: 14px;
-  --nav-width: 268px;
+  --nav-width: 17.9rem;
   --accessibility-outline: 2px solid var(--wine);
   --lift: 0 1px 2px rgb(27 23 22 / 0.04), 0 6px 20px -12px rgb(27 23 22 / 0.14);
   --float: 0 2px 6px rgb(27 23 22 / 0.06), 0 24px 60px -20px rgb(27 23 22 / 0.32);
@@ -80,8 +80,13 @@
   --stroke: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 12' preserveAspectRatio='none'%3E%3Cpath d='M0 1 6 1C180 3 340 5 520 5.4 720 5.8 880 4.6 1000 5.2 880 7.6 700 9.6 500 9.6 320 9.6 150 8.6 4 8.4Z'/%3E%3C/svg%3E");
 }
 
+// Type and spacing grow with the screen, so a large monitor is filled rather than left empty. Phones
+// get 16px, below which they zoom in on every field.
 html[data-theme] {
-  font-size: 15px;
+  font-size: clamp(15px, 0.5vw + 7px, 26px);
+  @media (max-width: 720px) {
+    font-size: 16px;
+  }
 }
 html[data-theme='light'] {
   --theme-bg: var(--page);
@@ -118,8 +123,8 @@ a {
 .nuqta {
   flex: none;
   display: inline-block;
-  width: 9px;
-  height: 9px;
+  width: 0.6rem;
+  height: 0.6rem;
   background: currentColor;
   -webkit-mask: var(--nuqta) center / contain no-repeat;
   mask: var(--nuqta) center / contain no-repeat;
@@ -167,8 +172,8 @@ a {
 .icon-button {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 2.53rem;
+  height: 2.53rem;
   padding: 0;
   border: 0;
   border-radius: 10px;
@@ -298,7 +303,7 @@ body:has(.progress-bar:not(.progress-bar--fade-out)) .desk-nav__word .word {
   gap: 0.6rem;
   margin: 0.9rem 1rem 0.7rem;
   padding: 0 0.55rem 0 0.75rem;
-  height: 40px;
+  height: 2.67rem;
   border: 1px solid var(--line-2);
   border-radius: 10px;
   background: var(--page);
@@ -326,7 +331,11 @@ body:has(.progress-bar:not(.progress-bar--fade-out)) .desk-nav__word .word {
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: var(--line-2) transparent;
+  scrollbar-color: transparent transparent;
+  &:hover,
+  &:focus-within {
+    scrollbar-color: var(--line-2) transparent;
+  }
   padding: 0.2rem 1rem 1.2rem;
 }
 .desk-links {
@@ -352,7 +361,7 @@ body:has(.progress-bar:not(.progress-bar--fade-out)) .desk-nav__word .word {
   display: flex;
   align-items: center;
   gap: 0.7rem;
-  min-height: 36px;
+  min-height: 2.4rem;
   padding: 0.3rem 0.7rem;
   border-radius: 9px;
   color: var(--color-base-700);
@@ -382,8 +391,8 @@ body:has(.progress-bar:not(.progress-bar--fade-out)) .desk-nav__word .word {
       content: '';
       position: absolute;
       inset-inline-start: -0.62rem;
-      width: 10px;
-      height: 10px;
+      width: 0.67rem;
+      height: 0.67rem;
       background: var(--coral);
       -webkit-mask: var(--nuqta) center / contain no-repeat;
       mask: var(--nuqta) center / contain no-repeat;
@@ -406,8 +415,8 @@ body:has(.progress-bar:not(.progress-bar--fade-out)) .desk-nav__word .word {
   margin-block: auto;
   display: grid;
   place-items: center;
-  min-width: 26px;
-  height: 22px;
+  min-width: 1.73rem;
+  height: 1.47rem;
   padding-inline: 0.45rem;
   border-radius: 7px;
   font-size: 0.85rem;
@@ -448,7 +457,7 @@ body:has(.progress-bar:not(.progress-bar--fade-out)) .desk-nav__word .word {
   }
   .desk-links::after {
     left: -0.62rem;
-    width: 10px;
+    width: 0.67rem;
     top: anchor(--here top, 0);
     bottom: anchor(--here bottom, 100%);
     background: var(--coral);
@@ -503,33 +512,6 @@ body:has(.progress-bar:not(.progress-bar--fade-out)) .desk-nav__word .word {
 .desk-who__roles::first-letter {
   text-transform: uppercase;
 }
-// The initial sits in a nuqta.
-.desk-avatar {
-  flex: none;
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  font: 600 1rem/1 var(--font-body);
-  color: #fff;
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: var(--wine);
-    -webkit-mask: var(--nuqta) center / contain no-repeat;
-    mask: var(--nuqta) center / contain no-repeat;
-    transition: transform 0.5s var(--settle);
-  }
-}
-.desk-who:hover .desk-avatar::before,
-.app-header__account:hover .desk-avatar::before {
-  transform: rotate(90deg);
-}
-
 /* ───── Top bar ───── */
 
 .app-header {
@@ -562,8 +544,8 @@ body:has(.progress-bar:not(.progress-bar--fade-out)) .desk-nav__word .word {
 .step-nav__home > span {
   display: grid;
   place-items: center;
-  width: 28px !important;
-  height: 28px !important;
+  width: 1.87rem !important;
+  height: 1.87rem !important;
   overflow: visible !important;
 }
 // The language of the content, offered only where a document is being written.
@@ -589,7 +571,7 @@ body:has(.progress-bar:not(.progress-bar--fade-out)) .desk-nav__word .word {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  height: 38px;
+  height: 2.53rem;
   padding: 0 0.7rem;
   border: 1px solid var(--line-2);
   border-radius: 10px;
@@ -607,17 +589,21 @@ body:has(.progress-bar:not(.progress-bar--fade-out)) .desk-nav__word .word {
 .app-header__account {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 2.53rem;
+  height: 2.53rem;
   overflow: visible;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink-2);
   text-decoration: none;
 }
 @media (max-width: 1024px) {
   .app-header__mobile-nav-toggler {
     display: grid !important;
     place-items: center;
-    width: 40px;
-    height: 40px;
+    width: 2.67rem;
+    height: 2.67rem;
     border: 1px solid var(--line-2);
     border-radius: 10px;
     background: var(--card);
@@ -636,6 +622,48 @@ body:has(.progress-bar:not(.progress-bar--fade-out)) .desk-nav__word .word {
   }
   .localizer-button__label {
     display: none;
+  }
+}
+// The narrowest phones: the way back is the menu, so the trail gives up its room.
+@media (max-width: 380px) {
+  .template-default__wrap:has(.collection-edit, .global-edit) .step-nav {
+    display: none;
+  }
+}
+
+// The desk's first page has no trail to show, so its bar is not left as an empty strip.
+@media (min-width: 1025px) {
+  .template-default__wrap:has(.desk) .app-header {
+    display: none;
+  }
+  .desk {
+    padding-block: 2.4rem;
+  }
+}
+// On a tall screen the lower panels reach the foot of it, their rows sharing the height.
+@media (min-width: 1181px) and (min-height: 880px) {
+  .desk {
+    min-height: 100dvh;
+    grid-template-rows: auto 1fr;
+  }
+  .desk-columns {
+    grid-template-rows: auto 1fr;
+  }
+  .desk-recent,
+  .desk-measure {
+    display: flex;
+    flex-direction: column;
+    > ul {
+      flex: 1;
+      display: grid;
+      grid-auto-rows: 1fr;
+    }
+    .desk-row {
+      height: 100%;
+    }
+  }
+  .desk-measure li {
+    align-content: center;
   }
 }
 
@@ -810,7 +838,6 @@ body:has(.progress-bar:not(.progress-bar--fade-out)) .desk-nav__word .word {
 /* ───── Today ───── */
 
 .desk {
-  max-width: 1240px;
   padding-block: 1.6rem 4rem;
   display: grid;
   gap: 1.5rem;
@@ -900,7 +927,7 @@ body:has(.progress-bar:not(.progress-bar--fade-out)) .desk-nav__word .word {
     display: inline-flex;
     align-items: center;
     gap: 0.55rem;
-    height: 42px;
+    height: 2.8rem;
     padding: 0 0.95rem 0 0.75rem;
     border: 1px solid var(--line-2);
     border-radius: 11px;
@@ -937,19 +964,82 @@ body:has(.progress-bar:not(.progress-bar--fade-out)) .desk-nav__word .word {
     }
   }
 }
+// Panels sit in even rows: waiting beside coming up, recent beside the shelves. One left without a
+// neighbour takes the whole row.
 .desk-columns {
   display: grid;
-  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   gap: 1.5rem;
-  align-items: start;
-  &:has(> .desk-side:empty) {
-    grid-template-columns: minmax(0, 1fr);
-  }
+}
+.desk-main,
+.desk-side {
+  display: contents;
+}
+.desk-waiting {
+  order: 1;
+}
+.desk-coming {
+  order: 2;
+}
+.desk-recent {
+  order: 3;
+  container-type: inline-size;
+}
+.desk-measure {
+  order: 4;
+}
+.desk-columns:not(:has(.desk-coming)) .desk-waiting,
+.desk-columns:not(:has(.desk-measure)) .desk-recent,
+.desk-columns:not(:has(.desk-recent)) .desk-measure {
+  grid-column: 1 / -1;
 }
 @media (max-width: 1180px) {
   .desk-hello,
   .desk-columns {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .desk-columns > * > * {
+    grid-column: 1 / -1;
+  }
+}
+// Between a phone and a small laptop the two short panels share a row, and the shelves lie side by side.
+@media (min-width: 700px) and (max-width: 1180px) {
+  .desk-columns:has(.desk-coming) {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    .desk-waiting,
+    .desk-coming {
+      grid-column: auto;
+    }
+  }
+  .desk-measure ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 2rem;
+    li:nth-child(2) {
+      border-top: 0;
+    }
+  }
+}
+@media (max-width: 1180px) {
+  .desk-create li {
+    flex: 1 0 auto;
+    a {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+}
+@media (min-width: 361px) and (max-width: 480px) {
+  .desk-create {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    li:nth-child(odd):last-child {
+      grid-column: 1 / -1;
+    }
+    a {
+      padding-inline: 0.4rem;
+      white-space: nowrap;
+    }
   }
 }
 .desk-panel {
@@ -1015,8 +1105,8 @@ body:has(.progress-bar:not(.progress-bar--fade-out)) .desk-nav__word .word {
   flex: none;
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 2.53rem;
+  height: 2.53rem;
   border-radius: 11px;
   background: var(--color-base-100);
   color: var(--ink-2);
@@ -1043,6 +1133,22 @@ body:has(.progress-bar:not(.progress-bar--fade-out)) .desk-nav__word .word {
   background: var(--coral);
   color: #fff;
 }
+// As many as fill the panel: eight in two columns, or five in one.
+@container (min-width: 46rem) {
+  .desk-recent .desk-rows {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.2rem;
+    li:nth-child(2) {
+      border-top: 0;
+    }
+  }
+}
+@container (max-width: 45.99rem) {
+  .desk-recent .desk-rows li:nth-child(n + 6) {
+    display: none;
+  }
+}
 .desk-calm {
   display: flex;
   align-items: center;
@@ -1051,8 +1157,8 @@ body:has(.progress-bar:not(.progress-bar--fade-out)) .desk-nav__word .word {
   padding: 1rem 0 0.6rem;
   color: var(--ink-3);
   .nuqta {
-    width: 11px;
-    height: 11px;
+    width: 0.73rem;
+    height: 0.73rem;
     color: var(--color-base-300);
   }
 }
@@ -1080,8 +1186,8 @@ body:has(.progress-bar:not(.progress-bar--fade-out)) .desk-nav__word .word {
     position: absolute;
     inset-inline-start: 0;
     top: 0.85rem;
-    width: 11px;
-    height: 11px;
+    width: 0.73rem;
+    height: 0.73rem;
     color: var(--coral);
   }
   time,
@@ -1188,13 +1294,6 @@ body:has(.progress-bar:not(.progress-bar--fade-out)) .desk-nav__word .word {
     font-variant-numeric: tabular-nums;
   }
 }
-.desk-main,
-.desk-side {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.5rem;
-}
-
 /* ───── Search ───── */
 
 .palette {
@@ -1245,7 +1344,7 @@ body:has(.progress-bar:not(.progress-bar--fade-out)) .desk-nav__word .word {
   input {
     flex: 1;
     min-width: 0;
-    height: 58px;
+    height: 3.87rem;
     border: 0;
     background: none;
     color: var(--ink);
@@ -1282,7 +1381,7 @@ body:has(.progress-bar:not(.progress-bar--fade-out)) .desk-nav__word .word {
   display: flex;
   align-items: center;
   gap: 0.8rem;
-  min-height: 42px;
+  min-height: 2.8rem;
   padding: 0.35rem 0.7rem;
   border-radius: 10px;
   cursor: pointer;
@@ -1350,8 +1449,8 @@ body:has(.progress-bar:not(.progress-bar--fade-out)) .desk-nav__word .word {
   white-space: nowrap;
   &::before {
     content: '';
-    width: 10px;
-    height: 10px;
+    width: 0.67rem;
+    height: 0.67rem;
     background: var(--s);
     -webkit-mask: var(--nuqta) center / contain no-repeat;
     mask: var(--nuqta) center / contain no-repeat;
@@ -1402,14 +1501,14 @@ body:has(.progress-bar:not(.progress-bar--fade-out)) .desk-nav__word .word {
 
 // The status as a track: each stage a nuqta, joined by one stroke, inked as far as it has come.
 .status-track__stages {
-  --step: 40px;
+  --step: 2.67rem;
   position: relative;
   display: grid;
   &::before,
   &::after {
     content: '';
     position: absolute;
-    inset-inline-start: 18px;
+    inset-inline-start: calc(0.73rem + 0.53rem - 1px);
     top: calc(var(--step) / 2);
     width: 2px;
     height: calc(var(--of) * var(--step));
@@ -1429,8 +1528,8 @@ body:has(.progress-bar:not(.progress-bar--fade-out)) .desk-nav__word .word {
   display: flex;
   align-items: center;
   gap: 0.8rem;
-  height: var(--step, 40px);
-  padding-inline: 11px 0.8rem;
+  height: var(--step, 2.67rem);
+  padding-inline: 0.73rem 0.8rem;
   border-radius: 10px;
   color: var(--ink-2);
   cursor: pointer;
@@ -1443,8 +1542,8 @@ body:has(.progress-bar:not(.progress-bar--fade-out)) .desk-nav__word .word {
     pointer-events: none;
   }
   .nuqta {
-    width: 16px;
-    height: 16px;
+    width: 1.07rem;
+    height: 1.07rem;
     color: var(--color-base-250);
     transition:
       color 0.25s,
@@ -1529,10 +1628,10 @@ body:has(.progress-bar:not(.progress-bar--fade-out)) .desk-nav__word .word {
   &::before {
     content: '';
     flex: none;
-    width: 46px;
-    height: 46px;
+    width: 3.07rem;
+    height: 3.07rem;
     border-radius: 14px;
-    background: var(--blush) center / 24px no-repeat;
+    background: var(--blush) center / 1.6rem no-repeat;
     box-shadow: inset 0 0 0 1px var(--blush-2);
   }
 }
@@ -1553,8 +1652,8 @@ body:has(.progress-bar:not(.progress-bar--fade-out)) .desk-nav__word .word {
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 1px 2px rgb(95 21 41 / 0.3);
   .btn__content::before {
     content: '';
-    width: 16px;
-    height: 16px;
+    width: 1.07rem;
+    height: 1.07rem;
     margin-inline-end: 0.5rem;
     background: linear-gradient(currentColor 0 0) center / 13px 1.7px no-repeat, linear-gradient(currentColor 0 0) center / 1.7px 13px no-repeat;
     transition: transform 0.4s var(--settle);
@@ -1616,7 +1715,7 @@ body:has(.progress-bar:not(.progress-bar--fade-out)) .desk-nav__word .word {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  height: 38px;
+  height: 2.53rem;
   padding-inline: 0.85rem;
   border-radius: 10px;
   color: var(--ink-2);
@@ -1664,7 +1763,7 @@ body:has(.progress-bar:not(.progress-bar--fade-out)) .desk-nav__word .word {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  height: 38px;
+  height: 2.53rem;
   padding-inline: 0.8rem;
   border-radius: 10px;
   color: var(--ink-2);
@@ -1680,7 +1779,7 @@ body:has(.progress-bar:not(.progress-bar--fade-out)) .desk-nav__word .word {
   padding-block: 0.8rem 0.5rem;
 }
 .search-bar {
-  min-height: 46px;
+  min-height: 3.07rem;
   border: 1px solid var(--line-2);
   border-radius: 11px !important;
   background: var(--page) !important;
@@ -1816,7 +1915,7 @@ body:has(.progress-bar:not(.progress-bar--fade-out)) .desk-nav__word .word {
   &::before {
     content: '';
     width: 96px;
-    height: 32px;
+    height: 2.13rem;
     margin-bottom: 0.8rem;
     background: var(--color-base-250);
     -webkit-mask: var(--nuqta-open) left center / 32px 32px repeat-x;
@@ -1838,8 +1937,8 @@ body:has(.progress-bar:not(.progress-bar--fade-out)) .desk-nav__word .word {
   border-radius: 0 0 16px 16px;
 }
 .paginator__page {
-  min-width: 36px;
-  height: 36px;
+  min-width: 2.4rem;
+  height: 2.4rem;
   border-radius: 9px !important;
 }
 .paginator__page--is-current {
@@ -2000,8 +2099,22 @@ body:has(.progress-bar:not(.progress-bar--fade-out)) .desk-nav__word .word {
 .document-fields__sidebar-fields > .render-fields:not(:empty) {
   padding: 1.3rem;
 }
-.document-fields--no-sidebar .document-fields__edit {
-  max-width: 940px;
+// Pages without a side column set short fields side by side, and give long ones the full width.
+@media (min-width: 1280px) {
+  .document-fields--no-sidebar .document-fields__fields,
+  .auth-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.8rem;
+    align-items: start;
+    > * {
+      grid-column: 1 / -1;
+    }
+    > .field-type:is(.text, .email, .number, .select, .date-time-field, .relationship, .checkbox) {
+      grid-column: auto;
+      margin-top: 0 !important;
+    }
+  }
 }
 .render-fields.document-fields__fields > .field-type + .field-type {
   margin-top: 0.4rem;
@@ -2023,6 +2136,9 @@ body:has(.progress-bar:not(.progress-bar--fade-out)) .desk-nav__word .word {
   .gutter {
     border: 0;
   }
+}
+.rich-text-lexical:not(.rich-text-lexical--show-gutter) .rich-text-lexical__wrap .editor-container {
+  padding-inline: 1rem;
 }
 .field-label .required,
 .field-label.unstyled .required {
@@ -2086,8 +2202,8 @@ body:has(.progress-bar:not(.progress-bar--fade-out)) .desk-nav__word .word {
 .audio-drop__icon {
   display: grid;
   place-items: center;
-  width: 52px;
-  height: 52px;
+  width: 3.47rem;
+  height: 3.47rem;
   border-radius: 15px;
   color: var(--wine);
   background: var(--blush);
@@ -2105,7 +2221,7 @@ body:has(.progress-bar:not(.progress-bar--fade-out)) .desk-nav__word .word {
   appearance: none;
   display: block;
   width: 100%;
-  height: 12px;
+  height: 0.8rem;
   margin-block: 0.4rem;
   border: 0;
   background: none;

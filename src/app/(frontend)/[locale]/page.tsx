@@ -80,7 +80,7 @@ function Story({
 
 const TILE_ICONS: IconName[] = [
   'book',
-  'heart',
+  'flower',
   'scales',
   'scroll',
   'headphones',

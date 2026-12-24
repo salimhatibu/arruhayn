@@ -45,3 +45,7 @@ export const listHref = (slug: string, status?: string) =>
 
 // The first name as people write it, with the letter shown where there is no picture.
 export const firstName = (user?: TypedUser | null) => ((user as { name?: string } | null | undefined)?.name ?? '').trim().split(/\s+/)[0] ?? ''
+
+// Which way a line reads, by its letters: a question may open in Arabic and carry on in English.
+export const direction = (text: string): 'rtl' | 'ltr' =>
+  (text.match(/[\u0600-\u06ff]/g)?.length ?? 0) > (text.match(/[a-z]/gi)?.length ?? 0) ? 'rtl' : 'ltr'

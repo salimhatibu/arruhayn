@@ -56,8 +56,8 @@ describe('fatwa archive pagination', () => {
   it('shows 51 fatwas on full pages without repeating entries', async () => {
     const first = await renderPage({})
     const second = await renderPage({ page: '2', scholar: '7' })
-    expect(first.match(/class="story" data-reveal/g)).toHaveLength(51)
-    expect(second.match(/class="story" data-reveal/g)).toHaveLength(51)
+    expect(first.match(/class="story" data-story/g)).toHaveLength(51)
+    expect(second.match(/class="story" data-story/g)).toHaveLength(51)
     expect(first).toContain('Fatwa 1</a>')
     expect(first).not.toContain('Fatwa 52</a>')
     expect(second).toContain('Fatwa 52</a>')
@@ -90,7 +90,7 @@ describe('fatwa archive pagination', () => {
 
   it('uses the same page size for topic and scholar filters', async () => {
     const html = await renderPage({ topic: 'topic', scholar: '7', page: '2' })
-    expect(html.match(/class="story" data-reveal/g)).toHaveLength(51)
+    expect(html.match(/class="story" data-story/g)).toHaveLength(51)
     expect(html).toContain('Fatwa 52</a>')
     expect(mocks.fatwaPageInTopic).toHaveBeenCalledWith(5, 2, 51, 7)
   })

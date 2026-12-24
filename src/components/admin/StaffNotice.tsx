@@ -1,50 +1,31 @@
 import { ACCESS_LOGOUT, accessEnabled } from '@/auth/access-config'
+import { Word } from '@/components/site/Word'
 
-// Shown above the admin login form: a lit-up stage with a glow, two slow orbiting rings and
-// drifting embers behind the heading.
-
-const EMBERS = Array.from({ length: 18 }, (_, i) => ({
-  left: `${(i * 37) % 100}%`,
-  top: `${55 + ((i * 23) % 40)}%`,
-  delay: `${(i * 0.7) % 6}s`,
-  duration: `${6 + (i % 5)}s`,
-}))
+// The sign-in page. Beside the form the site's name stands on its construction lines, the way a
+// calligrapher sets it out: its stroke and its alif measured in nuqtas.
+const dots = (n: number) => Array.from({ length: n }, (_, i) => <span key={i} className="nuqta" style={{ '--i': i } as React.CSSProperties} />)
 
 export function StaffNotice() {
   const access = accessEnabled()
   return (
     <div className="staff-notice">
-      <div className="login-stage" aria-hidden="true">
-        <span className="login-glow" />
-        <span className="login-ring" />
-        <span className="login-ring login-ring-2" />
-        {EMBERS.map((e, i) => (
-          <span
-            key={i}
-            className="login-ember"
-            style={{ left: e.left, top: e.top, animationDelay: e.delay, animationDuration: e.duration }}
-          />
-        ))}
+      <div className="measured" aria-hidden="true">
+        <div className="measured__sheet">
+          <span className="measured__line" style={{ top: '5.2cqw' }} />
+          <span className="measured__line" style={{ top: '24.8cqw', animationDelay: '0.12s' }} />
+          <Word sag={50} />
+          <span className="measured__dots measured__dots--across">{dots(9)}</span>
+          <span className="measured__dots measured__dots--up">{dots(5)}</span>
+        </div>
       </div>
-      <p className="login-eyebrow">Staff desk · مكتب الموظفين</p>
-      <h1 className="login-title">
-        {access ? (
-          <>
-            Not on the <em>staff list</em>
-          </>
-        ) : (
-          <>
-            Sign in to the <em>desk</em>
-          </>
-        )}
-      </h1>
+      <h1>{access ? 'You are not on the staff list' : 'Sign in to the staff desk'}</h1>
       {access ? (
-        <p className="login-lede">
-          Cloudflare confirmed your email, but it is not on the staff list. Ask an admin to add you under Settings → Staff, or{' '}
+        <p>
+          Cloudflare confirmed your email, but it is not on the staff list. Ask an admin to add you under Settings, Staff, or{' '}
           <a href={ACCESS_LOGOUT}>sign in with a different email</a>.
         </p>
       ) : (
-        <p className="login-lede">Use the email and password an admin set up for you. After five wrong attempts the account locks for 15 minutes.</p>
+        <p>Use the email and password an admin set up for you. After five wrong attempts the account locks for 15 minutes.</p>
       )}
     </div>
   )

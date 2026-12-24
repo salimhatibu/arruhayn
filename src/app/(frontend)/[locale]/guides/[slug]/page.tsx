@@ -5,6 +5,7 @@ import { cache } from 'react'
 
 import { BookmarkButton } from '@/components/site/BookmarkButton'
 import { Checklist } from '@/components/site/Checklist'
+import { PageHead } from '@/components/site/PageHead'
 import { RecommendedBooks } from '@/components/site/RecommendedBooks'
 import { RichText } from '@/components/site/RichText'
 import { ShareButton } from '@/components/site/ShareButton'
@@ -49,10 +50,10 @@ export default async function GuidePage({ params, searchParams }: Props) {
 
   const header = (
     <>
-      <Link href={`/${locale}/guides`} className="small">
-        ← {d.guides.title}
-      </Link>
-      <h1 style={{ marginTop: '1rem' }}>{guide.title}</h1>
+      <nav className="crumbs" aria-label={d.nav.guides}>
+        <Link href={`/${locale}/guides`}>{d.guides.title}</Link>
+      </nav>
+      <PageHead locale={locale} title={guide.title} />
       <div className="byline">
         {guide.summary ? <span>{guide.summary}</span> : null}
         <BookmarkButton type="g" id={guide.slug} title={guide.title} href={`/guides/${guide.slug}`} labels={{ save: d.saved.save, saved: d.saved.savedLabel }} />
@@ -111,7 +112,7 @@ export default async function GuidePage({ params, searchParams }: Props) {
         ) : null}
         <ol style={{ marginTop: '2rem' }}>
           {steps.map((s, i) => (
-            <li key={s.id ?? i}>
+            <li key={s.id ?? i} data-reveal>
               {i + 1 === current ? <strong>{s.title}</strong> : <Link href={`?step=${i + 1}`}>{s.title}</Link>}
             </li>
           ))}
@@ -125,7 +126,7 @@ export default async function GuidePage({ params, searchParams }: Props) {
     <article className="wrap reading">
       {header}
       {steps.map((s, i) => (
-        <section key={s.id ?? i}>
+        <section key={s.id ?? i} data-reveal>
           <h2>{s.title}</h2>
           <RichText value={s.body} glossary={glossary} />
           {fatwaLink(s)}

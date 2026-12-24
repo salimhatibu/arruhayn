@@ -1,16 +1,21 @@
 import type { Metadata, Viewport } from 'next'
 import { notFound } from 'next/navigation'
-import type { ReactNode } from 'react'
+import { Suspense, type ReactNode } from 'react'
 
 import '@/styles/site.css'
+import '@/styles/ink-keyframes.css'
+import '@/styles/word.css'
+import '@/styles/ink.css'
 import { Footer } from '@/components/site/Footer'
 import { Header } from '@/components/site/Header'
+import { InkSeam } from '@/components/site/InkSeam'
 import { LiveBanner } from '@/components/site/LiveBanner'
 import { Motion } from '@/components/site/Motion'
 import { NewsletterPopup } from '@/components/site/NewsletterPopup'
 import { VisitorIsland } from '@/components/site/VisitorIsland'
 import { fontVariables } from '@/fonts'
 import { dir, isLocale, LOCALES, t } from '@/i18n/dictionary'
+import { INK_POP_SCRIPT } from '@/lib/ink'
 import { turnstileSiteKey } from '@/lib/turnstile'
 
 // The phone's browser bar matches the dark masthead.
@@ -42,8 +47,10 @@ export default async function LocaleLayout({ children, params }: Props) {
   const d = t(locale)
   return (
     // Browser extensions and the menu (data-menu-open) change attributes on <html> after load.
-    <html lang={locale} dir={dir(locale)} className={fontVariables} suppressHydrationWarning>
+    // Naming the page's own picture here is what keeps React from leaving it out of a page change.
+    <html lang={locale} dir={dir(locale)} className={fontVariables} style={{ viewTransitionName: 'root' }} data-scroll-behavior="smooth" suppressHydrationWarning>
       <body>
+        <script dangerouslySetInnerHTML={{ __html: INK_POP_SCRIPT }} />
         <a className="skip" href="#content">
           {d.skipToContent}
         </a>
@@ -53,7 +60,10 @@ export default async function LocaleLayout({ children, params }: Props) {
         <Footer locale={locale} />
         <NewsletterPopup locale={locale} siteKey={turnstileSiteKey()} />
         <VisitorIsland locale={locale} />
-        <Motion />
+        <Suspense>
+          <InkSeam />
+          <Motion />
+        </Suspense>
       </body>
     </html>
   )

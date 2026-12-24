@@ -1,13 +1,16 @@
 'use client'
 
 import { Button, useField } from '@payloadcms/ui'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
-import { audioContentType, shouldConvertAudioToMp3 } from '@/lib/audio-upload'
+import { Glyph } from './Glyph'
+import { LIST_ICONS } from './listMeta'
+import { audioContentType, isVideoFile, shouldConvertAudioToMp3 } from '@/lib/audio-upload'
 
 // Uploads a recording from the teacher's computer straight to storage. Recordings made in the
 // live room are WebM/Opus; those are converted to MP3 first so every browser plays
-// them. MP3 and M4A files are uploaded as they are.
+// them. MP3 and M4A files are uploaded as they are. A video is turned into an MP3 here in the
+// browser, and only that MP3 is uploaded.
 
 const SAMPLE_RATE = 16000
 const KBPS = 48
@@ -32,8 +35,13 @@ async function convertToMp3(file: File, onProgress: (p: number) => void): Promis
     for (let i = 0; i < data.length; i++) mono[i] += data[i] / decoded.numberOfChannels
   }
   const worker = new Worker(new URL('./mp3.worker.ts', import.meta.url), { type: 'module' })
+  const job = { samples: mono, sampleRate: SAMPLE_RATE, kbps: KBPS }
+  return { blob: await runWorker(worker, job, [mono.buffer], onProgress), seconds: Math.round(decoded.duration) }
+}
+
+async function runWorker(worker: Worker, job: unknown, transfer: Transferable[], onProgress: (p: number) => void) {
   try {
-    const blob = await new Promise<Blob>((resolve, reject) => {
+    return await new Promise<Blob>((resolve, reject) => {
       worker.onmessage = (e) => {
         if (e.data.progress !== undefined) onProgress(e.data.progress)
         if (e.data.error) reject(new Error(e.data.error))
@@ -42,13 +50,27 @@ async function convertToMp3(file: File, onProgress: (p: number) => void): Promis
           else resolve(e.data.done)
         }
       }
-      worker.onerror = (e) => reject(new Error(e.message))
-      worker.postMessage({ samples: mono, sampleRate: SAMPLE_RATE, kbps: KBPS }, [mono.buffer])
+      worker.onerror = (e) => reject(new Error(e.message || 'The converter could not start.'))
+      worker.postMessage(job, transfer)
     })
-    return { blob, seconds: Math.round(decoded.duration) }
   } finally {
     worker.terminate()
   }
+}
+
+async function videoToMp3(file: File, onProgress: (p: number) => void): Promise<{ blob: Blob; seconds: number }> {
+  // Older browsers can't read a video piece by piece, but can open a small one whole.
+  if (typeof AudioDecoder === 'undefined') {
+    if (file.size > MAX_CONVERT_BYTES) {
+      throw new Error('This browser can only convert videos up to 100 MB. Use an up-to-date Chrome or Edge.')
+    }
+    return convertToMp3(file, onProgress).catch(() => {
+      throw new Error('This browser can’t convert this video. Use an up-to-date Chrome or Edge.')
+    })
+  }
+  const worker = new Worker(new URL('./video.worker.ts', import.meta.url), { type: 'module' })
+  const blob = await runWorker(worker, file, [], onProgress)
+  return { blob, seconds: await mediaDuration(blob) }
 }
 
 function mediaDuration(file: Blob): Promise<number> {
@@ -162,21 +184,46 @@ export function AudioUpload() {
   const [status, setStatus] = useState<string>('')
   const [busy, setBusy] = useState(false)
   const [fileName, setFileName] = useState<string>('')
+  const [addedName, setAddedName] = useState<string>('')
+  const [over, setOver] = useState(false)
+  // Kept so that a failed upload can be tried again without converting the video again.
+  const lastVideo = useRef<{ file: File; blob: Blob; seconds: number } | null>(null)
+
+  useEffect(() => {
+    if (!busy) return
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [busy])
 
   async function doUpload(file: File) {
     setBusy(true)
     setFileName(file.name)
     try {
-      const sourceType = audioContentType(file)
+      const isVideo = isVideoFile(file)
+      const sourceType = isVideo ? 'audio/mpeg' : audioContentType(file)
       if (!sourceType) {
-        throw new Error('Choose an audio file (MP3, M4A, AAC, OGG, Opus, WAV, or audio WebM). Upload videos from Media.')
+        throw new Error('Choose a video, or an audio file (MP3, M4A, AAC, OGG, Opus, WAV or WebM).')
       }
       if (!file.size) throw new Error('The selected file is empty.')
 
       let body: Blob = file
       let seconds = 0
       let conversionFallback = false
-      if (shouldConvertAudioToMp3(sourceType) && file.size <= MAX_CONVERT_BYTES) {
+      if (isVideo) {
+        const kept = lastVideo.current
+        const same =
+          kept?.file.name === file.name && kept.file.size === file.size && kept.file.lastModified === file.lastModified
+        if (!kept || !same) {
+          setStatus('Converting the video to MP3… 0%')
+          const converted = await videoToMp3(file, (p) =>
+            setStatus(`Converting the video to MP3… ${Math.round(p * 100)}%`),
+          )
+          lastVideo.current = { file, ...converted }
+        }
+        body = lastVideo.current!.blob
+        seconds = lastVideo.current!.seconds
+      } else if (shouldConvertAudioToMp3(sourceType) && file.size <= MAX_CONVERT_BYTES) {
         setStatus('Converting to MP3…')
         try {
           const converted = await convertToMp3(file, (p) => setStatus(`Converting to MP3… ${Math.round(p * 100)}%`))
@@ -219,6 +266,8 @@ export function AudioUpload() {
           xhr.send(body)
         })
       }
+      lastVideo.current = null
+      setAddedName(file.name)
       key.setValue(fileKey)
       mime.setValue(contentType)
       size.setValue(body.size)
@@ -226,7 +275,9 @@ export function AudioUpload() {
       setStatus(
         conversionFallback
           ? 'Uploaded in the original audio format. Save the recording to keep it.'
-          : 'Uploaded. Save the recording to keep it.',
+          : isVideo
+            ? 'Converted to MP3 and uploaded. Save the recording to keep it.'
+            : 'Uploaded. Save the recording to keep it.',
       )
     } catch (err) {
       setStatus(err instanceof Error ? err.message : 'Upload failed.')
@@ -238,25 +289,48 @@ export function AudioUpload() {
   function pickAndUpload() {
     const input = document.createElement('input')
     input.type = 'file'
-    input.accept = 'audio/aac,audio/mp4,audio/mpeg,audio/ogg,audio/opus,audio/wav,audio/webm,.aac,.m4a,.mp3,.ogg,.opus,.wav,.webm'
+    input.accept = 'video/*,.mkv,.mov,.mp4,audio/aac,audio/mp4,audio/mpeg,audio/ogg,audio/opus,audio/wav,audio/webm,.aac,.m4a,.mp3,.ogg,.opus,.wav,.webm'
     input.onchange = () => { if (input.files?.[0]) doUpload(input.files[0]) }
     input.click()
   }
 
+  const percent = Number(/(\d+)%/.exec(status)?.[1] ?? 0)
   return (
-    <div style={{ marginBottom: 32, padding: 16, border: '1px solid var(--theme-elevation-150)', borderRadius: 8 }}>
-      <h4 style={{ marginTop: 0 }}>Audio file</h4>
-      {key.value ? <p>Current file: <code>{key.value}</code></p> : null}
-      {fileName && !key.value ? <p style={{ fontSize: 14, color: 'var(--theme-elevation-500)' }}>{fileName}</p> : null}
+    <div
+      className="audio-drop"
+      data-over={over || undefined}
+      onDragOver={(e) => {
+        e.preventDefault()
+        setOver(!busy)
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => {
+        e.preventDefault()
+        setOver(false)
+        const file = e.dataTransfer.files[0]
+        if (file && !busy) void doUpload(file)
+      }}
+    >
+      <span className="audio-drop__icon">
+        <Glyph d={LIST_ICONS.recordings} size={24} />
+      </span>
       <div>
-        <Button onClick={pickAndUpload} disabled={busy} buttonStyle="secondary" size="small">
-          {busy ? status : key.value ? 'Replace audio' : 'Upload audio'}
-        </Button>
+        <h4>{busy ? fileName : key.value ? 'Audio file added' : 'Drop a video or audio file here'}</h4>
+        {key.value && !busy ? <p className="audio-drop__file">{addedName || key.value}</p> : null}
+        {busy ? (
+          <progress className="audio-drop__bar" max={100} value={percent} aria-label="Upload progress">
+            {percent}%
+          </progress>
+        ) : null}
+        {status ? <p role="status">{status}</p> : null}
+        <p className="audio-drop__help">
+          A video of any size is converted to MP3 on this device, and only the MP3 is uploaded. Keep this page open until
+          it finishes. Audio files can be up to 2 GB.
+        </p>
       </div>
-      {status && !busy ? <p role="status">{status}</p> : null}
-      <p style={{ opacity: 0.7, fontSize: 13 }}>
-        Audio up to 100 MB is converted to MP3 when supported. Larger files keep their original audio format; uploads can be up to 2 GB. Upload videos from Media.
-      </p>
+      <Button onClick={pickAndUpload} disabled={busy} buttonStyle="secondary" size="small">
+        {busy ? 'Working…' : key.value ? 'Replace file' : 'Choose a file'}
+      </Button>
     </div>
   )
 }

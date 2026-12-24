@@ -42,13 +42,17 @@ export default async function IssuePage({ params }: Props) {
   const cover = typeof doc.cover === 'object' ? doc.cover : null
   return (
     <article className="wrap">
-      <div className="reading">
-        <Link href={`/${locale}/newsletters`} className="small">
-          ← {d.newsletter.archive}
-        </Link>
-        <p className="label" style={{ marginTop: '1.5rem' }}>
-          {d.issue} {formatNumber(doc.issue, locale)}
+      <div className="reading article-single">
+        <p className="article-no">
+          <span className="section-kicker">{d.issue}</span>{' '}
+          <span className="article-no-value" data-carry={`/newsletters/${doc.issue}`} data-carry-head="">
+            {formatNumber(doc.issue, locale)}
+          </span>
+          <span className="kashida" aria-hidden="true" />
         </p>
+        <nav className="crumbs" aria-label={d.nav.newsletters}>
+          <Link href={`/${locale}/newsletters`}>{d.newsletter.archive}</Link>
+        </nav>
         <h1>{doc.title}</h1>
         <div className="byline">
           <span>{formatDate(doc.publishAt, locale)}</span>
@@ -64,8 +68,8 @@ export default async function IssuePage({ params }: Props) {
         {cover?.url ? <img src={cover.url} alt={cover.alt ?? ''} style={{ borderRadius: 10, marginBottom: '1.5rem' }} /> : null}
         {doc.summary ? <p className="prose" style={{ fontStyle: 'italic' }}>{doc.summary}</p> : null}
         <RichText value={doc.body} glossary={glossary} />
-        <div className="card" style={{ marginTop: '3rem' }}>
-          <h2 style={{ fontSize: '1.2rem', marginTop: 0 }}>{d.newsletter.subscribeTitle}</h2>
+        <div className="card side-card article-subscribe">
+          <h2>{d.newsletter.subscribeTitle}</h2>
           <SubscribeForm locale={locale} siteKey={turnstileSiteKey()} />
         </div>
       </div>

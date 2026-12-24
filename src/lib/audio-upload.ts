@@ -34,6 +34,8 @@ const EXTENSIONS_BY_MIME_TYPE: Record<string, string> = {
   'audio/webm': 'webm',
 }
 
+const VIDEO_EXTENSIONS = new Set(['3gp', 'm4v', 'mkv', 'mov', 'mp4', 'ts'])
+
 export function normalizeAudioMimeType(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined
   const mimeType = value.split(';', 1)[0].trim().toLowerCase()
@@ -52,6 +54,16 @@ export function audioContentType(file: { name: string; type: string }): string |
 
   const extension = file.name.split('.').pop()?.toLowerCase() ?? ''
   return MIME_TYPES_BY_EXTENSION[extension]
+}
+
+// Browsers name the type of most videos, but often leave it empty for MKV.
+export function isVideoFile(file: { name: string; type: string }): boolean {
+  const declaredType = file.type.split(';', 1)[0].trim().toLowerCase()
+  if (declaredType) {
+    if (declaredType.startsWith('video/')) return true
+    if (declaredType !== 'application/octet-stream') return false
+  }
+  return VIDEO_EXTENSIONS.has(file.name.split('.').pop()?.toLowerCase() ?? '')
 }
 
 export function shouldConvertAudioToMp3(mimeType: string): boolean {

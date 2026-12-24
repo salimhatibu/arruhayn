@@ -1,6 +1,7 @@
 // Takes fatwa books apart into separate fatwas: title, question, answer, scholar, the book and
 // printed page they come from, and the footnotes the book gives as sources. Writes one JSON file per
-// book to imports/extracted/, plus a report of anything that looks wrong, for checking before import.
+// book to imports/staged/, plus a list of anything that looks wrong. `pnpm books <book>` runs this and every later step;
+// alone:
 //
 //   pnpm exec tsx scripts/books/extract.ts                  every book in scripts/books/books.ts
 //   pnpm exec tsx scripts/books/extract.ts family-deceased  one book
@@ -9,7 +10,7 @@ import path from 'node:path'
 
 import { FATWA_TOPICS, type TopicSeed } from '../fatwa-topics'
 import { BIOS, BOOKS, type Book } from './books'
-import { IMPORTS, readPages, readStyledPages } from './pages'
+import { EXTRACTED, IMPORTS, readPages, readStyledPages } from './pages'
 import { canonicalScholar } from './scholars'
 
 export type Extracted = {
@@ -1098,7 +1099,7 @@ export async function extractBios() {
 
 if (process.argv[1]?.endsWith('extract.ts')) {
   const only = process.argv.slice(2)
-  const out = path.join(IMPORTS, 'extracted')
+  const out = EXTRACTED
   mkdirSync(out, { recursive: true })
   if (!only.length || only.includes('bios')) {
     const bios = await extractBios()

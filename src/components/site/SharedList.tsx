@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useState } from 'react'
 
 import { t, type Locale } from '@/i18n/dictionary'
@@ -40,15 +41,15 @@ export function SharedList({
       <ul className="list">
         {items.map((i) => (
           <li key={i.id}>
-            <a className="title" href={`/${locale}${i.href}`}>
+            <Link className="title" href={`/${locale}${i.href}`}>
               {i.title}
-            </a>
+            </Link>
           </li>
         ))}
       </ul>
       {saved ? (
         <p className="notice" role="status">
-          {d.copySaved} · <a href={`/${locale}/saved`}>{d.title}</a>
+          {d.copySaved} · <Link href={`/${locale}/saved`}>{d.title}</Link>
         </p>
       ) : (
         <button className="btn" onClick={saveCopy} style={{ marginTop: '1rem' }}>

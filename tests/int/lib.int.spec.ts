@@ -5,7 +5,7 @@ import { fastNotice, fastingDays, islamicDates, mondayThursdayExceptions } from 
 import { addDays, isoDay, toGregorian, toHijri, umalqura, umalquraMonthStart, utcDay } from '@/lib/hijri'
 import { buildCalendar, foldLine } from '@/lib/ics'
 import { safeHref, textDir } from '@/lib/format'
-import { audioContentType, normalizeAudioMimeType, shouldConvertAudioToMp3 } from '@/lib/audio-upload'
+import { audioContentType, isVideoFile, normalizeAudioMimeType, shouldConvertAudioToMp3 } from '@/lib/audio-upload'
 
 describe('hijri', () => {
   it('matches the Umm al-Qura start of 1447', () => {
@@ -134,7 +134,17 @@ describe('audio uploads', () => {
     expect(normalizeAudioMimeType(42)).toBeUndefined()
   })
 
-  it('keeps videos out of the recordings uploader', () => {
+  it('sends videos to the converter and nothing else', () => {
+    expect(isVideoFile({ name: 'lesson.mp4', type: 'video/mp4' })).toBe(true)
+    expect(isVideoFile({ name: 'lesson.webm', type: 'video/webm;codecs=vp8' })).toBe(true)
+    expect(isVideoFile({ name: 'lesson.MKV', type: '' })).toBe(true)
+    expect(isVideoFile({ name: 'lesson.mov', type: 'application/octet-stream' })).toBe(true)
+    expect(isVideoFile({ name: 'lesson.mp4', type: 'audio/mp4' })).toBe(false)
+    expect(isVideoFile({ name: 'lesson.mp3', type: '' })).toBe(false)
+    expect(isVideoFile({ name: 'notes.pdf', type: 'application/pdf' })).toBe(false)
+  })
+
+  it('never uploads a video as it is', () => {
     expect(audioContentType({ name: 'lesson.webm', type: 'video/webm' })).toBeUndefined()
     expect(audioContentType({ name: 'lesson.mp4', type: 'application/octet-stream' })).toBeUndefined()
     expect(audioContentType({ name: 'lesson.flac', type: 'audio/flac' })).toBeUndefined()

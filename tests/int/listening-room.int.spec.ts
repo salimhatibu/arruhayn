@@ -64,4 +64,22 @@ describe('listening room', () => {
     fireEvent.timeUpdate(audio)
     expect(screen.getByText('Your listening position cannot be saved on this device.')).toBeTruthy()
   })
+
+  it('tells the phone what is playing and offers the episodes either side', () => {
+    const handlers = new Map<string, unknown>()
+    const session = { metadata: null as { title: string; album: string } | null, setActionHandler: (name: string, handler: unknown) => handlers.set(name, handler), setPositionState: vi.fn() }
+    Object.defineProperty(navigator, 'mediaSession', { value: session, configurable: true })
+    vi.stubGlobal('MediaMetadata', class { constructor(init: object) { Object.assign(this, init) } })
+    const item = { ...episode(2), series: 'A series', previous: { id: 1, label: 'Episode 1' } }
+    const view = render(createElement(ListeningRoom, { recordings: [item], locale: 'en' }))
+    expect(session.metadata).toMatchObject({ title: 'Episode 2 · Lesson 2', album: 'A series' })
+    expect(handlers.get('previoustrack')).toBeTypeOf('function')
+    expect(handlers.get('nexttrack')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Previous class: Episode 1' }).getAttribute('href')).toBe('/en/library/1?play=1')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Lesson 2')
+    view.unmount()
+    expect(session.metadata).toBeNull()
+    Reflect.deleteProperty(navigator, 'mediaSession')
+    vi.unstubAllGlobals()
+  })
 })

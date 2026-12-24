@@ -57,3 +57,24 @@ export function speakerName(doc: { speaker?: string | null; teacher?: number | {
   if (doc.speaker?.trim()) return doc.speaker.trim()
   return typeof doc.teacher === 'object' && doc.teacher?.name ? doc.teacher.name : undefined
 }
+
+// Titles typed entirely in capitals are hard to read and shout. This shows them as an ordinary
+// title and leaves every other title exactly as it was written.
+const SMALL_WORDS = new Set(['a', 'al', 'an', 'and', 'at', 'by', 'for', 'from', 'in', 'of', 'on', 'or', 'the', 'to', 'wal', 'with'])
+export function calmTitle(title: string): string {
+  if (/\p{Ll}/u.test(title) || title.split(/\s+/).filter((word) => /\p{Lu}{2}/u.test(word)).length < 3) return title
+  let first = true
+  return title.toLowerCase().replace(/\p{L}[\p{L}\p{M}'’ʿʾ‘]*/gu, (word) => {
+    const keep = !first && SMALL_WORDS.has(word)
+    first = false
+    return keep ? word : word[0].toUpperCase() + word.slice(1)
+  })
+}
+
+// Many fatwas are titled with their own question. Printing it again underneath tells nobody
+// anything, so these show the start of the answer.
+export function repeatsTitle(title: string, question: string): boolean {
+  const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
+  const [a, b] = [plain(title), plain(question)]
+  return a.length > 0 && (b.startsWith(a) || (a.startsWith(b) && b.length > 0))
+}

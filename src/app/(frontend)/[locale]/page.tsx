@@ -1,34 +1,24 @@
+import Form from 'next/form'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 
-import { Dateline, fatwaTopics, StoryActions } from '@/components/site/FatwaList'
-import { HeroArt } from '@/components/site/HeroArt'
+import { Dateline, fatwaDeck, fatwaTopics, StoryActions } from '@/components/site/FatwaList'
 import { Icon, type IconName } from '@/components/site/Icon'
 import { NewsletterBand } from '@/components/site/NewsletterBand'
 import { SubscribeForm } from '@/components/site/SubscribeForm'
 import { Tabs } from '@/components/site/Tabs'
 import { LocalTime } from '@/components/site/LocalTime'
+import { Word } from '@/components/site/Word'
 import type { Fatwa } from '@/payload-types'
 import { t, type Locale } from '@/i18n/dictionary'
 import { fastNotice } from '@/lib/fasting'
-import { formatDate, formatNumber, textDir } from '@/lib/format'
+import { calmTitle, formatDate, formatNumber, speakerName, textDir } from '@/lib/format'
+import { frontPageFatwas } from '@/lib/front-page'
 import { formatGregorian, formatHijri, toHijri, utcDay } from '@/lib/hijri'
 import { excerpt } from '@/lib/lexical'
 import { getMonthOverrides, getPayloadClient } from '@/lib/payload'
 import { getTopicTree } from '@/lib/topics'
 import { turnstileSiteKey } from '@/lib/turnstile'
-
-// A hand-drawn loop around the hero's accent word, drawn in when the page loads.
-function Scribble({ children }: { children: ReactNode }) {
-  return (
-    <span className="scribble">
-      {children}
-      <svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M18 58C14 26 132 8 226 14c56 4 72 30 62 50-14 28-120 34-196 26C42 84 6 70 14 48 22 26 88 14 150 12" />
-      </svg>
-    </span>
-  )
-}
 
 function Byline({ fatwa, locale }: { fatwa: Fatwa; locale: Locale }) {
   const scholar = typeof fatwa.scholar === 'object' ? fatwa.scholar : null
@@ -61,7 +51,7 @@ function Story({
   locale: Locale
 }) {
   return (
-    <article className="story" data-reveal>
+    <article className="story" data-story>
       <div className="dateline">
         <span className="dateline-no">{String(no).padStart(2, '0')}</span>
         {label ? (
@@ -90,7 +80,7 @@ function Story({
 
 const TILE_ICONS: IconName[] = [
   'book',
-  'heart',
+  'flower',
   'scales',
   'scroll',
   'headphones',
@@ -103,7 +93,8 @@ export default async function Home({ params }: { params: Promise<{ locale: Local
   const d = t(locale)
   const payload = await getPayloadClient()
   const published = { status: { equals: 'published' } } as const
-  const [news, newsletters, fatwas, tree, classes, overrides] = await Promise.all([
+  const today = utcDay(new Date())
+  const [news, newsletters, fatwas, tree, classes, overrides, recordings, front] = await Promise.all([
     payload.find({
       collection: 'news',
       locale,
@@ -125,7 +116,7 @@ export default async function Home({ params }: { params: Promise<{ locale: Local
       locale,
       where: published,
       sort: '-publishedAt',
-      limit: 15,
+      limit: 6,
       depth: 1,
     }),
     getTopicTree(locale),
@@ -143,9 +134,17 @@ export default async function Home({ params }: { params: Promise<{ locale: Local
       depth: 0,
     }),
     getMonthOverrides(),
+    payload.find({ collection: 'recordings', locale, where: published, sort: '-publishedAt', limit: 3, depth: 1 }),
+    getTopicTree(locale).then(async (tree) => {
+      const ids = await frontPageFatwas(tree.byId, today, 9)
+      const found = ids.length
+        ? await payload.find({ collection: 'fatwas', locale, where: { and: [{ id: { in: ids } }, published] }, limit: ids.length, depth: 1 })
+        : null
+      const byId = new Map(found?.docs.map((f) => [f.id, f]))
+      return ids.map((id) => byId.get(id)).filter((f): f is Fatwa => Boolean(f))
+    }),
   ])
 
-  const today = utcDay(new Date())
   const hijri = toHijri(today, overrides)
   const fast = fastNotice(today, overrides)
   // The categories people browse by: the sections of Fiqh (Prayer, Marriage...) alongside the other
@@ -154,10 +153,10 @@ export default async function Home({ params }: { params: Promise<{ locale: Local
     .flatMap((r) => (r.slug === 'fiqh' ? r.children : [r]))
     .filter((tp) => tp.count > 0)
     .sort((a, b) => b.count - a.count)
-  const [lead, ...rest] = fatwas.docs
+  const [lead, ...rest] = front.length ? front : fatwas.docs
   const side = rest.slice(0, 2)
   const edition = rest.slice(2, 8)
-  const more = rest.slice(8, 14)
+  const more = fatwas.docs
   const total = tree.total
 
   const fatwaStories = more.map((f, i) => {
@@ -170,7 +169,7 @@ export default async function Home({ params }: { params: Promise<{ locale: Local
         labelHref={topic ? `/${locale}/fatwas?topic=${topic.slug}` : undefined}
         href={`/fatwas/${f.number}`}
         title={f.title}
-        deck={f.question}
+        deck={fatwaDeck(f)}
         locale={locale}
       />
     )
@@ -232,34 +231,36 @@ export default async function Home({ params }: { params: Promise<{ locale: Local
   return (
     <>
       <section className="hero">
-        <HeroArt />
+        <div className="wrap hero-word">
+          <Word sag={60} />
+        </div>
         <div className="wrap hero-inner">
           <h1>
-            {d.hero.titleBefore}
-            <br />
-            <Scribble>{d.hero.titleAccent}</Scribble>
+            {d.hero.titleBefore} <span className="hero-accent">{d.hero.titleAccent}</span>
           </h1>
-          <p className="hero-lede">{d.hero.body}</p>
-          <form className="hero-search" action={`/${locale}/fatwas`} role="search">
-            <label htmlFor="home-q" className="sr-only">
-              {d.nav.search}
-            </label>
-            <Icon name="search" size={20} />
-            <input id="home-q" type="search" name="q" maxLength={200} placeholder={d.hero.searchPlaceholder} />
-            <button type="submit" aria-label={d.hero.searchButton}>
-              <Icon name="arrow" size={20} />
-            </button>
-          </form>
-          <div className="hero-chips">
-            {topics.slice(0, 7).map((tp) => (
-              <Link key={tp.id} className="chip" href={`/${locale}/fatwas?topic=${tp.slug}`}>
-                {tp.name}
+          <div className="hero-side">
+            <p className="hero-lede">{d.hero.body}</p>
+            <Form className="hero-search" action={`/${locale}/fatwas`} role="search">
+              <label htmlFor="home-q" className="sr-only">
+                {d.nav.search}
+              </label>
+              <Icon name="search" size={20} />
+              <input id="home-q" type="search" name="q" maxLength={200} placeholder={d.hero.searchPlaceholder} />
+              <button type="submit" aria-label={d.hero.searchButton}>
+                <Icon name="arrow" size={20} />
+              </button>
+            </Form>
+            <div className="hero-chips">
+              {topics.slice(0, 7).map((tp) => (
+                <Link key={tp.id} className="chip" href={`/${locale}/fatwas?topic=${tp.slug}`}>
+                  {tp.name}
+                </Link>
+              ))}
+              <Link className="chip chip-outline" href={`/${locale}/fatwas`}>
+                <Icon name="book" size={15} />
+                {d.hero.exploreTopics}
               </Link>
-            ))}
-            <Link className="chip chip-outline" href={`/${locale}/fatwas`}>
-              <Icon name="book" size={15} />
-              {d.hero.exploreTopics}
-            </Link>
+            </div>
           </div>
         </div>
         <a className="scroll-cue" href="#front-page">
@@ -280,7 +281,7 @@ export default async function Home({ params }: { params: Promise<{ locale: Local
 
           {lead ? (
             <section className="front" aria-label={d.paper.front}>
-              <article className="front-lead">
+              <article className="front-lead" data-story>
                 <p className="section-kicker">
                   {d.paper.front} ·{' '}
                   <span lang={locale === 'ar' ? 'en' : 'ar'}>{d.paper.frontAr}</span>
@@ -289,8 +290,8 @@ export default async function Home({ params }: { params: Promise<{ locale: Local
                 <h2 className="front-title" {...textDir(lead.title, locale)}>
                   <Link href={`/${locale}/fatwas/${lead.number}`}>{lead.title}</Link>
                 </h2>
-                <p className="front-deck dropcap" {...textDir(lead.question, locale)}>
-                  {excerpt(lead.question, 320)}
+                <p className="front-deck dropcap" {...textDir(fatwaDeck(lead), locale)}>
+                  {excerpt(fatwaDeck(lead), 320)}
                 </p>
                 <Byline fatwa={lead} locale={locale} />
                 <StoryActions
@@ -303,13 +304,13 @@ export default async function Home({ params }: { params: Promise<{ locale: Local
 
               <div className="front-side">
                 {side.map((f) => (
-                  <article key={f.id} className="story">
+                  <article key={f.id} className="story" data-story>
                     <Dateline fatwa={f} locale={locale} />
                     <h3 className="story-title" {...textDir(f.title, locale)}>
                       <Link href={`/${locale}/fatwas/${f.number}`}>{f.title}</Link>
                     </h3>
-                    <p className="story-deck" {...textDir(f.question, locale)}>
-                      {excerpt(f.question, 140)}
+                    <p className="story-deck" {...textDir(fatwaDeck(f), locale)}>
+                      {excerpt(fatwaDeck(f), 140)}
                     </p>
                     <StoryActions href={`/fatwas/${f.number}`} title={f.title} locale={locale} />
                   </article>
@@ -354,6 +355,42 @@ export default async function Home({ params }: { params: Promise<{ locale: Local
             <p className="story-deck">{d.noFatwas}</p>
           )}
 
+          {recordings.docs.length ? (
+            <section className="paper-section home-duroos">
+              <div>
+                <p className="section-kicker">{d.nav.library}</p>
+                <h2>{d.home.listen}</h2>
+                <p className="section-deck">{d.home.listenBody}</p>
+                <Link className="read-link" href={`/${locale}/library`}>
+                  {d.library.viewRecordings}
+                </Link>
+              </div>
+              <ul className="duroos-list">
+                {recordings.docs.map((r) => (
+                  <li key={r.id}>
+                    <Link href={`/${locale}/library/${r.id}?play=1`} className="duroos-row" data-story>
+                      <span>
+                        <strong {...textDir(r.title, locale)}>{calmTitle(r.title)}</strong>
+                        <small>
+                          {[
+                            r.episodeNumber != null ? d.library.episode(r.episodeNumber) : null,
+                            r.durationSeconds ? d.library.length(Math.round(r.durationSeconds / 60)) : null,
+                            speakerName(r),
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </small>
+                      </span>
+                      <span className="duroos-play" role="img" aria-label={d.library.play} data-carry={`/library/${r.id}`}>
+                        <span className="glyph-play small" />
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
           {edition.length ? (
             <section className="paper-section">
               <h2 className="rule-head">{d.paper.inThisEdition}</h2>
@@ -368,7 +405,7 @@ export default async function Home({ params }: { params: Promise<{ locale: Local
                       labelHref={topic ? `/${locale}/fatwas?topic=${topic.slug}` : undefined}
                       href={`/fatwas/${f.number}`}
                       title={f.title}
-                      deck={f.question}
+                      deck={fatwaDeck(f)}
                       meta={<Byline fatwa={f} locale={locale} />}
                       locale={locale}
                     />
@@ -396,7 +433,7 @@ export default async function Home({ params }: { params: Promise<{ locale: Local
           </section>
 
           {fatwaStories.length ? (
-            <section className="paper-section" data-reveal>
+            <section className="paper-section">
               <h2 className="rule-head">{d.home.fromTheSite}</h2>
               <Tabs tabs={tabs} label={d.home.fromTheSite} />
             </section>
@@ -404,7 +441,7 @@ export default async function Home({ params }: { params: Promise<{ locale: Local
 
           {classes.docs.length ? (
             <section className="paper-section">
-              <div className="panel" data-reveal>
+              <div className="panel">
                 <div className="panel-text">
                   <span className="eyebrow">{d.home.upcoming}</span>
                   <h2>{d.home.upcomingTitle}</h2>
@@ -440,7 +477,7 @@ export default async function Home({ params }: { params: Promise<{ locale: Local
 
       <NewsletterBand>
         <section className="newsletter-band">
-          <div className="wrap" data-reveal>
+          <div className="wrap">
             <div className="tiles" aria-hidden="true">
               {TILE_ICONS.map((name, i) => (
                 <span key={name} className={`tile tile-${i % 3}`}>

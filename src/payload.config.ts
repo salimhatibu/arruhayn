@@ -80,7 +80,7 @@ const cloudflareLogger = {
 
 // Every collection's list page gets the same furniture: an icon and description above the title,
 // status tabs with counts and a CSV export above the table, a status pill in the status column,
-// and a choice of how many rows to show.
+// the status shown as a track on the document's own page, and a choice of how many rows to show.
 const withListUI = (c: CollectionConfig): CollectionConfig => ({
   ...c,
   admin: {
@@ -102,6 +102,7 @@ const withListUI = (c: CollectionConfig): CollectionConfig => ({
             components: {
               ...f.admin?.components,
               Cell: '@/components/admin/StatusCell#StatusCell',
+              Field: '@/components/admin/StatusTrack#StatusTrack',
             },
           },
         }
@@ -119,6 +120,8 @@ export default buildConfig({
   admin: {
     user: Users.slug,
     theme: 'light',
+    dateFormat: 'd MMM yyyy, HH:mm',
+    avatar: { Component: '@/components/admin/Avatar#Avatar' },
     // Browser extensions change attributes on <html> before React loads; don't warn about that.
     suppressHydrationWarning: true,
     meta: {
@@ -127,9 +130,8 @@ export default buildConfig({
     },
     components: {
       beforeLogin: ['@/components/admin/StaffNotice#StaffNotice'],
-      beforeNavLinks: ['@/components/admin/NavWelcome#NavWelcome'],
-      logout: { Button: '@/components/admin/AccessLogout#AccessLogout' },
-      beforeDashboard: ['@/components/admin/DashboardIntro#DashboardIntro'],
+      Nav: '@/components/admin/DeskNav#DeskNav',
+      views: { dashboard: { Component: '@/components/admin/Desk#Desk' } },
       graphics: {
         Logo: '@/components/admin/Graphics#Logo',
         Icon: '@/components/admin/Graphics#Icon',
@@ -166,6 +168,8 @@ export default buildConfig({
     Users,
   ].map(withListUI),
   globals: [SiteSettings, ReadinessSettings, MatchmakingSettings],
+  // The switch in the top bar changes which language of a document is being written.
+  i18n: { translations: { en: { general: { locale: 'Writing in' } } } },
   localization: {
     locales: [
       { label: 'English', code: 'en' },

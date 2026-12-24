@@ -1,3 +1,5 @@
+import Link from 'next/link'
+
 import { fastNotice } from '@/lib/fasting'
 import { formatGregorian, formatHijri, toHijri, utcDay } from '@/lib/hijri'
 import { getMonthOverrides } from '@/lib/payload'
@@ -16,10 +18,10 @@ export async function DateStrip({ locale }: { locale: Locale }) {
         <span className="date-sep" aria-hidden="true" />
         <span>{formatGregorian(today, locale)}</span>
         {fast ? (
-          <a className="fast-chip" href={`/${locale}/calendar`}>
+          <Link className="fast-chip" href={`/${locale}/calendar`}>
             {fast.when === 'today' ? d.fastToday : d.fastTomorrow}: {fast.entry.title[locale]}
             {fast.entry.expected ? ` (${d.expected})` : ''}
-          </a>
+          </Link>
         ) : null}
       </div>
     </div>

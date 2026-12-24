@@ -1,5 +1,5 @@
 // Fatwas from Telegram channels whose posts do not cite a book: a question and its answer, with the scholar
-// named in the post itself. The post's link is the source. Writes imports/extracted/<slug>.json for `pnpm import:books`.
+// named in the post itself. The post's link is the source. Writes imports/staged/<slug>.json for `pnpm books <slug>`.
 //
 //   [SKIP_FROM=<slug>] [REF_ONLY=1] [EXCLUDE=<post ids>] pnpm exec tsx scripts/books/telegram-uncited.ts "<export folder>" <slug> <channel username> "<channel title>" [default scholar]
 //
@@ -70,7 +70,7 @@ let candidates = 0
 // SKIP_FROM=<slug>: leave out posts already taken from this channel by telegram.ts (those citing a book).
 const already = new Set<number>()
 if (process.env.SKIP_FROM) {
-  const done = JSON.parse(readFileSync(path.join(IMPORTS, 'extracted', `${process.env.SKIP_FROM}.json`), 'utf8')) as Extracted[]
+  const done = JSON.parse(readFileSync(path.join(IMPORTS, 'published', `${process.env.SKIP_FROM}.json`), 'utf8')) as Extracted[]
   for (const f of done) {
     already.add(Number(f.key.split(':')[1].split('-')[0]))
     seen.add(f.question.join(' ').toLowerCase().replace(/[^a-z]/g, '').slice(0, 160))
@@ -158,7 +158,7 @@ for (const post of readExport(folder)) {
   f.topics = classify(f, book)
   fatwas.push(f)
 }
-writeFileSync(path.join(IMPORTS, 'extracted', `${slug}.json`), JSON.stringify(fatwas, null, 2))
+writeFileSync(path.join(IMPORTS, 'staged', `${slug}.json`), JSON.stringify(fatwas, null, 2))
 const by: Record<string, number> = {}
 for (const f of fatwas) by[f.scholar!] = (by[f.scholar!] ?? 0) + 1
 console.log(`${candidates} question-and-answer posts: ${fatwas.length} kept. Scholars: ${JSON.stringify(by)}`)

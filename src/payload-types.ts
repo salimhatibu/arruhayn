@@ -621,7 +621,7 @@ export interface ClassJoin {
   createdAt: string;
 }
 /**
- * Upload a recording from your computer. Recordings only appear in the library once published.
+ * Upload a video or audio recording from your computer. Videos are turned into MP3 first. Recordings only appear in the library once published.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "recordings".

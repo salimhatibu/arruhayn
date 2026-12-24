@@ -3,8 +3,9 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { LocalTime } from '@/components/site/LocalTime'
+import { PageHead } from '@/components/site/PageHead'
 import { t, type Locale } from '@/i18n/dictionary'
-import { formatDuration, speakerName, textDir } from '@/lib/format'
+import { calmTitle, speakerName, textDir } from '@/lib/format'
 import { getPayloadClient } from '@/lib/payload'
 
 type Props = { params: Promise<{ locale: Locale }>; searchParams: Promise<{ topic?: string }> }
@@ -31,11 +32,7 @@ export default async function LibraryPage({ params, searchParams }: Props) {
   ])
   return (
     <div className="wrap duroos">
-      <header className="duroos-header">
-        <p className="section-kicker">{d.library.kicker}</p>
-        <h1>{d.nav.library}</h1>
-        <p className="section-deck">{d.live.intro}</p>
-      </header>
+      <PageHead locale={locale} section="library" title={d.nav.library} deck={d.live.intro} />
       <section className="duroos-section">
         <div className="duroos-section-head"><div><p className="section-kicker">{d.live.upcoming}</p><h2>{d.live.title}</h2></div><Link className="read-link" href={`/${locale}/calendar`}>{d.calendar.title} →</Link></div>
         {live.docs.length || scheduled.docs.length ? (
@@ -52,9 +49,9 @@ export default async function LibraryPage({ params, searchParams }: Props) {
       <section className="duroos-section">
         <div className="duroos-section-head"><div><p className="section-kicker">{d.library.kicker}</p><h2>{d.library.collection}</h2></div><Link className="read-link" href={`/${locale}/library/recordings`}>{d.library.viewRecordings} →</Link></div>
         {recordings.docs.length ? <ul className="duroos-list">{recordings.docs.map((r) => (
-          <li key={r.id}><Link href={`/${locale}/library/${r.id}?play=1`} className="duroos-row">
-            <span><strong {...textDir(r.title, locale)}>{r.title}</strong><small>{speakerName(r)}{r.durationSeconds ? ` · ${formatDuration(r.durationSeconds)}` : ''}</small></span>
-            <span className="duroos-play" aria-label={d.library.play}>▶</span>
+          <li key={r.id}><Link href={`/${locale}/library/${r.id}?play=1`} className="duroos-row" data-story>
+            <span><strong {...textDir(r.title, locale)}>{calmTitle(r.title)}</strong><small>{[r.episodeNumber != null ? d.library.episode(r.episodeNumber) : null, r.durationSeconds ? d.library.length(Math.round(r.durationSeconds / 60)) : null, speakerName(r)].filter(Boolean).join(' · ')}</small></span>
+            <span className="duroos-play" role="img" aria-label={d.library.play} data-carry={`/library/${r.id}`}><span className="glyph-play small" /></span>
           </Link></li>
         ))}</ul> : <p className="empty-state">{d.library.none}</p>}
       </section>

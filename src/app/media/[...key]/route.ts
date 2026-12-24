@@ -1,5 +1,7 @@
 import { getCloudflareContext } from '@opennextjs/cloudflare'
 
+import { attachmentHeader } from '@/lib/download'
+
 // Serves images and recordings from R2, with Range support so audio can seek.
 export async function GET(request: Request, { params }: { params: Promise<{ key: string[] }> }) {
   const { key: parts } = await params
@@ -44,6 +46,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ key:
   if (meta?.contentType) headers.set('content-type', meta.contentType)
   if (meta?.contentDisposition) headers.set('content-disposition', meta.contentDisposition)
   if (meta?.contentLanguage) headers.set('content-language', meta.contentLanguage)
+  // A download link names the file; everywhere else recordings play in the page.
+  const downloadName = new URL(request.url).searchParams.get('download')
+  if (downloadName !== null && key.startsWith('recordings/')) headers.set('content-disposition', attachmentHeader(downloadName, key))
   headers.set('etag', object.httpEtag)
   headers.set('accept-ranges', 'bytes')
   headers.set('cache-control', 'public, max-age=31536000, immutable')

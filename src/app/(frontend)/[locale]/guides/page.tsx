@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 
+import { PageHead } from '@/components/site/PageHead'
 import { t, type Locale } from '@/i18n/dictionary'
 import { getPayloadClient } from '@/lib/payload'
 
@@ -25,14 +26,13 @@ export default async function GuidesPage({ params }: Props) {
   })
   const typeLabel = { article: d.guides.article, checklist: d.guides.checklist, path: d.guides.path }
   return (
-    <div className="wrap reading">
-      <h1>{d.guides.title}</h1>
-      <p className="muted">{d.guides.intro}</p>
-      <div className="stack" style={{ marginTop: '1.5rem' }}>
+    <div className="wrap">
+      <PageHead locale={locale} section="guides" title={d.guides.title} deck={d.guides.intro} />
+      <div className="guide-grid">
         <Link className="card issue-card rd-feature" href={`/${locale}/guides/readiness`}>
           <span className="label">{d.guides.readinessLabel} · 10</span>
           <h3>{d.guides.readinessTitle}</h3>
-          <p className="muted" style={{ margin: 0 }}>
+          <p className="muted">
             {d.guides.readinessBody}
           </p>
           <span className="rd-feature-cta">{d.guides.readinessCta}</span>
@@ -40,7 +40,7 @@ export default async function GuidesPage({ params }: Props) {
         <Link className="card issue-card rd-feature" href={`/${locale}/guides/matchmaking`}>
           <span className="label">{d.guides.matchmakingLabel}</span>
           <h3>{d.guides.matchmakingTitle}</h3>
-          <p className="muted" style={{ margin: 0 }}>
+          <p className="muted">
             {d.guides.matchmakingBody}
           </p>
           <span className="rd-feature-cta">{d.guides.matchmakingCta}</span>
@@ -51,7 +51,7 @@ export default async function GuidesPage({ params }: Props) {
               {typeLabel[g.type]} · {(g.steps ?? []).length}
             </span>
             <h3>{g.title}</h3>
-            {g.summary ? <p className="muted" style={{ margin: 0 }}>{g.summary}</p> : null}
+            {g.summary ? <p className="muted">{g.summary}</p> : null}
           </Link>
         ))}
       </div>

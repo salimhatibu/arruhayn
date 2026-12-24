@@ -103,8 +103,12 @@ export default async function FatwaPage({ params }: Props) {
       />
       <div className="article-grid">
         <div>
-          <p className="section-kicker">
-            {d.fatwaNumber} {formatNumber(fatwa.number ?? 0, locale)}
+          <p className="article-no">
+            <span className="section-kicker">{d.fatwaNumber}</span>{' '}
+            <span className="article-no-value" data-carry={`/fatwas/${fatwa.number}`} data-carry-head="">
+              {formatNumber(fatwa.number ?? 0, locale)}
+            </span>
+            <span className="kashida" aria-hidden="true" />
           </p>
           <nav className="crumbs" aria-label={d.nav.fatwas}>
             <Link href={`/${locale}/fatwas`}>{d.nav.fatwas}</Link>
@@ -207,7 +211,7 @@ export default async function FatwaPage({ params }: Props) {
           <RecommendedBooks items={fatwa.books} locale={locale} />
 
           {related.length ? (
-            <section className="paper-section">
+            <section className="paper-section related">
               <h2 className="rule-head">{d.relatedFatwas}</h2>
               <FatwaList fatwas={related} locale={locale} />
             </section>

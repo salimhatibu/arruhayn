@@ -33,6 +33,8 @@
   "env": {
     "public": {
       "name": "arruhayn",
+      // Names the running release, so page copies kept for visitors never outlive it.
+      "version_metadata": { "binding": "CF_VERSION_METADATA" },
       // Cloudflare creates the DNS records and certificates for these. The workers.dev address
       // stays on, and worker.ts sends it (and www) on to arruhayn.org.
       "workers_dev": true,

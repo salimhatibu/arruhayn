@@ -111,7 +111,7 @@ describe('class series', () => {
     expect(document.querySelector('.series-speakers')?.textContent).toBe('Teacher')
     expect(rows.every((row) => !row.textContent?.includes('Teacher'))).toBe(true)
     expect(rows.every((row) => row.querySelector('input[type="checkbox"]'))).toBe(true)
-    expect(html).not.toContain('Uploaded episode')
+    expect(rows[0].textContent).toContain('Uploaded episode')
     expect(rows[0].querySelector('.series-episode-main')?.getAttribute('href')).toBe(`/en/library/${first.id}?play=1`)
     expect(rows[1].querySelector('.series-episode-main')?.getAttribute('href')).toBe(`/en/library/${inherited.id}?play=1`)
     expect(rows[1].querySelector(`a[href="/en/library/${secondPart.id}?play=1"]`)).not.toBeNull()

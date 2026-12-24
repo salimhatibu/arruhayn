@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Form from 'next/form'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import type { Where } from 'payload'
@@ -6,6 +7,7 @@ import type { Where } from 'payload'
 import { FatwaList } from '@/components/site/FatwaList'
 import { FilterPanel } from '@/components/site/FilterPanel'
 import { Icon } from '@/components/site/Icon'
+import { PageHead } from '@/components/site/PageHead'
 import { Pager } from '@/components/site/Pager'
 import { TopicTree } from '@/components/site/TopicTree'
 import type { Fatwa } from '@/payload-types'
@@ -117,24 +119,31 @@ export default async function FatwasPage({ params, searchParams }: Props) {
 
   return (
     <div className="wrap">
-      <header className="section-masthead">
-        <p className="section-kicker">
-          {d.paper.archive} · <span lang={locale === 'ar' ? 'en' : 'ar'}>{locale === 'ar' ? 'The archive' : 'الأرشيف'}</span>
-        </p>
-        {topic && !query && topic.parentNode ? (
-          <nav className="topic-trail" aria-label={d.topics}>
-            {trail(topic)
-              .slice(0, -1)
-              .map((n) => (
-                <Link key={n.id} href={`/${locale}/fatwas?topic=${n.slug}`}>
-                  {n.name}
-                </Link>
-              ))}
-          </nav>
-        ) : null}
-        <h1>{query ? d.paper.resultsFor(query) : topic ? topic.name : scholar ? `${d.fatwasBy} ${scholar.name}` : d.nav.fatwas}</h1>
-        {topic?.description && !query ? <p className="section-deck">{topic.description}</p> : null}
-        <form className="archive-search" action={`/${locale}/fatwas`} role="search">
+      <PageHead
+        locale={locale}
+        section={query || topic || scholar ? undefined : 'fatwas'}
+        kicker={
+          <>
+            {d.paper.archive} · <span lang={locale === 'ar' ? 'en' : 'ar'}>{locale === 'ar' ? 'The archive' : 'الأرشيف'}</span>
+          </>
+        }
+        lead={
+          topic && !query && topic.parentNode ? (
+            <nav className="topic-trail" aria-label={d.topics}>
+              {trail(topic)
+                .slice(0, -1)
+                .map((n) => (
+                  <Link key={n.id} href={`/${locale}/fatwas?topic=${n.slug}`}>
+                    {n.name}
+                  </Link>
+                ))}
+            </nav>
+          ) : null
+        }
+        title={query ? d.paper.resultsFor(query) : topic ? topic.name : scholar ? `${d.fatwasBy} ${scholar.name}` : d.nav.fatwas}
+        deck={query ? undefined : topic?.description}
+      >
+        <Form key={query} className="archive-search" action={`/${locale}/fatwas`} role="search">
           <Icon name="search" size={18} />
           <label htmlFor="archive-q" className="sr-only">
             {d.nav.search}
@@ -143,7 +152,7 @@ export default async function FatwasPage({ params, searchParams }: Props) {
           <button className="read-link" type="submit">
             {d.hero.searchButton}
           </button>
-        </form>
+        </Form>
         <p className="byline-mono">
           {query ? (
             <>
@@ -157,7 +166,7 @@ export default async function FatwasPage({ params, searchParams }: Props) {
           )}
           <span>{d.search.hint}</span>
         </p>
-      </header>
+      </PageHead>
 
       <div className="layout-side">
         <div>
@@ -182,9 +191,9 @@ export default async function FatwasPage({ params, searchParams }: Props) {
               <h2 className="rule-head">{d.paper.inNewsletters}</h2>
               <ul className="story-list">
                 {issues.map((n) => (
-                  <li key={n.id} className="story">
+                  <li key={n.id} className="story" data-story>
                     <div className="dateline">
-                      <span className="boxed">
+                      <span className="boxed" data-carry={`/newsletters/${n.issue}`}>
                         {d.issue} {formatNumber(n.issue, locale)}
                       </span>
                     </div>

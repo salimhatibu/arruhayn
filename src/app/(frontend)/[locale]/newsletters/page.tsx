@@ -2,10 +2,11 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 
+import { PageHead } from '@/components/site/PageHead'
 import { Pager } from '@/components/site/Pager'
 import { SubscribeForm } from '@/components/site/SubscribeForm'
 import { t, type Locale } from '@/i18n/dictionary'
-import { formatDate, formatNumber } from '@/lib/format'
+import { formatDate, formatNumber, textDir } from '@/lib/format'
 import { getPayloadClient } from '@/lib/payload'
 import { pageParam } from '@/lib/staff'
 import { turnstileSiteKey } from '@/lib/turnstile'
@@ -46,27 +47,31 @@ export default async function NewslettersPage({ params, searchParams }: Props) {
 
   return (
     <div className="wrap">
-      <h1>{d.newsletter.title}</h1>
-      <p className="muted reading">{d.newsletter.intro}</p>
+      <PageHead locale={locale} section="newsletters" title={d.newsletter.title} deck={d.newsletter.intro} />
       {notice ? (
         <p className="notice" role="status">
           {notice}
         </p>
       ) : null}
-      <div className="layout-side" style={{ marginTop: '1.5rem' }}>
+      <div className="layout-side">
         <div>
           {issues.docs.length ? (
             [...groups.entries()].map(([month, docs]) => (
               <section key={month}>
-                <h2 style={{ fontSize: '1.2rem' }}>{month}</h2>
-                <div className="stack">
+                <h2 className="rule-head">{month}</h2>
+                <div className="issue-list">
                   {docs.map((n) => (
-                    <Link key={n.id} className="card issue-card" href={`/${locale}/newsletters/${n.issue}`}>
-                      <span className="label">
-                        {d.issue} {formatNumber(n.issue, locale)} · {formatDate(n.publishAt, locale)}
+                    <Link key={n.id} className="issue-row" href={`/${locale}/newsletters/${n.issue}`} data-story>
+                      <span className="issue-no" aria-hidden="true" data-carry={`/newsletters/${n.issue}`}>
+                        {formatNumber(n.issue, locale)}
                       </span>
-                      <h3>{n.title}</h3>
-                      {n.summary ? <p className="muted" style={{ margin: 0 }}>{n.summary}</p> : null}
+                      <span className="issue-text">
+                        <span className="label">
+                          {d.issue} {formatNumber(n.issue, locale)} · {formatDate(n.publishAt, locale)}
+                        </span>
+                        <h3 {...textDir(n.title, locale)}>{n.title}</h3>
+                        {n.summary ? <span className="issue-deck" {...textDir(n.summary, locale)}>{n.summary}</span> : null}
+                      </span>
                     </Link>
                   ))}
                 </div>
@@ -83,8 +88,8 @@ export default async function NewslettersPage({ params, searchParams }: Props) {
           />
         </div>
         <aside>
-          <div className="card">
-            <h2 style={{ fontSize: '1.2rem', marginTop: 0 }}>{d.newsletter.subscribeTitle}</h2>
+          <div className="card side-card">
+            <h2>{d.newsletter.subscribeTitle}</h2>
             <p className="muted small">{d.newsletter.subscribeBody}</p>
             <SubscribeForm locale={locale} siteKey={turnstileSiteKey()} />
           </div>

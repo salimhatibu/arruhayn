@@ -11,6 +11,7 @@ import { useLocalValue } from '@/lib/use-local'
 import { BookmarkButton } from './BookmarkButton'
 import { Icon } from './Icon'
 import { ShareButton } from './ShareButton'
+import { Word } from './Word'
 
 // The audio library as a listening room: a stage that plays the chosen recording, with large round
 // controls, and the list of recordings beside it. Playback resumes where the listener stopped, and
@@ -53,49 +54,6 @@ function subscribeDone(onChange: () => void) {
   }
 }
 
-// A vintage ribbon microphone, the room's centrepiece.
-function Microphone() {
-  return (
-    <svg className="room-mic" viewBox="0 0 200 260" aria-hidden="true">
-      <defs>
-        <linearGradient id="mic-body" x1="0" x2="1">
-          <stop offset="0" stopColor="#3a1420" />
-          <stop offset="0.45" stopColor="#7a2a3c" />
-          <stop offset="1" stopColor="#2a0e17" />
-        </linearGradient>
-        <linearGradient id="mic-brass" x1="0" x2="1">
-          <stop offset="0" stopColor="#9c7434" />
-          <stop offset="0.5" stopColor="#e8c27a" />
-          <stop offset="1" stopColor="#8a6328" />
-        </linearGradient>
-        <clipPath id="mic-clip">
-          <rect x="62" y="34" width="76" height="126" rx="38" />
-        </clipPath>
-      </defs>
-      <ellipse cx="100" cy="246" rx="54" ry="9" fill="#2a0e17" opacity="0.18" />
-      <ellipse cx="100" cy="240" rx="46" ry="9" fill="url(#mic-brass)" />
-      <rect x="95" y="176" width="10" height="64" rx="3" fill="url(#mic-brass)" />
-      <path d="M56 104v36a44 44 0 0 0 88 0v-36" fill="none" stroke="url(#mic-brass)" strokeWidth="8" strokeLinecap="round" />
-      <rect x="62" y="34" width="76" height="126" rx="38" fill="url(#mic-body)" />
-      <g clipPath="url(#mic-clip)" stroke="#e8c27a" strokeOpacity="0.45" strokeWidth="1.4">
-        {Array.from({ length: 14 }, (_, i) => (
-          <line key={i} x1="62" x2="138" y1={42 + i * 8.5} y2={42 + i * 8.5} />
-        ))}
-      </g>
-      <rect x="60" y="92" width="80" height="12" rx="3" fill="url(#mic-brass)" />
-      <rect x="62" y="34" width="76" height="126" rx="38" fill="none" stroke="url(#mic-brass)" strokeWidth="3" />
-      <path d="M76 58c4-10 10-14 18-16" stroke="#fff" strokeOpacity="0.5" strokeWidth="4" strokeLinecap="round" fill="none" />
-    </svg>
-  )
-}
-
-function Sparkle({ className }: { className: string }) {
-  return (
-    <svg className={`sparkle ${className}`} viewBox="0 0 20 20" aria-hidden="true">
-      <path d="M10 1v18M1 10h18M4 4l12 12M16 4 4 16" stroke="currentColor" strokeWidth="1" strokeLinecap="round" />
-    </svg>
-  )
-}
 
 export function ListeningRoom({
   recordings,
@@ -250,14 +208,9 @@ export function ListeningRoom({
             </span>
           </div>
 
-          <div className="stage-object">
-            <svg className="orbit" viewBox="0 0 400 200" aria-hidden="true">
-              <ellipse cx="200" cy="100" rx="185" ry="70" />
-            </svg>
-            <Sparkle className="s1" />
-            <Sparkle className="s2" />
-            <Sparkle className="s3" />
-            <Microphone />
+          {/* The name lengthens as the lesson plays, and is at full stretch when it ends. */}
+          <div className="stage-object" style={{ ['--k' as string]: length ? Math.min(1, time / length).toFixed(4) : 0 }}>
+            <Word sag={40} />
           </div>
           <p className="stage-caption">{current.teacher ? L.lessonBy(current.teacher) : current.title}</p>
 
@@ -269,7 +222,7 @@ export function ListeningRoom({
               <span className="control-label">{L.back}</span>
             </div>
             <div className="control">
-              <button type="button" className="round main" aria-label={playing ? L.pause : L.play} aria-pressed={playing} onClick={toggle}>
+              <button type="button" className="round main" data-carry={`/library/${current.id}`} data-carry-head="" aria-label={playing ? L.pause : L.play} aria-pressed={playing} onClick={toggle}>
                 <span aria-hidden="true" className={playing ? 'glyph-pause' : 'glyph-play'} />
               </button>
               <span className="control-label">{playing ? L.pause : L.play}</span>

@@ -29,7 +29,7 @@ export function Dateline({
   const topic = fatwaTopics(fatwa)[0]
   return (
     <div className="dateline">
-      <span className="dateline-no">
+      <span className="dateline-no" data-carry={index === undefined ? `/fatwas/${fatwa.number}` : undefined}>
         {formatNumber(index ?? fatwa.number ?? 0, locale).padStart(2, locale === 'ar' ? '٠' : '0')}
       </span>
       {topic ? (
@@ -73,7 +73,7 @@ export function FatwaList({ fatwas, locale, level = 'h3' }: { fatwas: Fatwa[]; l
       {fatwas.map((f) => {
         const scholar = typeof f.scholar === 'object' ? f.scholar : null
         return (
-          <li key={f.id} className="story" data-reveal>
+          <li key={f.id} className="story" data-story>
             <Dateline fatwa={f} locale={locale} />
             <Title className="story-title" {...textDir(f.title, locale)}>
               <Link href={`/${locale}/fatwas/${f.number}`}>{f.title}</Link>

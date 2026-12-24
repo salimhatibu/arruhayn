@@ -4,6 +4,7 @@ import { getSettings } from '@/lib/payload'
 import { t, type Locale } from '@/i18n/dictionary'
 
 import { Icon } from './Icon'
+import { Word } from './Word'
 
 export async function Footer({ locale }: { locale: Locale }) {
   const d = t(locale)
@@ -27,11 +28,8 @@ export async function Footer({ locale }: { locale: Locale }) {
   return (
     <footer className="site-footer">
       <div className="wrap">
-        <Link className="wordmark" href={`/${locale}`} aria-label={d.nav.home}>
-          <span className="wordmark-ar" lang="ar">
-            الرُّحَين
-          </span>
-          <span className="wordmark-en">Arruhayn</span>
+        <Link className="footer-word" href={`/${locale}`} aria-label={`Arruhayn · ${d.nav.home}`}>
+          <Word sag={60} />
         </Link>
         <nav className="footer-primary" aria-label={d.nav.menu}>
           {primary.map(([path, label]) => (

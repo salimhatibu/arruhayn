@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 import { LocalTime } from '@/components/site/LocalTime'
+import { PageHead } from '@/components/site/PageHead'
 import { t, type Locale } from '@/i18n/dictionary'
 import { getClassesBetween, getCustomEvents } from '@/lib/calendar'
 import { fastingDays, islamicDates, type CalendarEntry } from '@/lib/fasting'
@@ -62,6 +63,15 @@ export default async function CalendarPage({ params, searchParams }: Props) {
     }
   }
 
+  // A fast kept on several days running is one stroke across them, so what continues from the day
+  // before comes first in its cell.
+  const continues = (day: Date, offset: 1 | -1, item: Item) =>
+    !item.href && (byDay.get(isoDay(addDays(day, offset))) ?? []).some((other) => !other.href && other.kind === item.kind && other.label === item.label)
+  const itemsOn = (day: Date) => {
+    const items = byDay.get(isoDay(day)) ?? []
+    return [...items.filter((it) => continues(day, -1, it)), ...items.filter((it) => !continues(day, -1, it))]
+  }
+
   const weeks: Date[][] = []
   for (let day = gridStart; day <= gridEnd; day = addDays(day, 7)) {
     weeks.push(Array.from({ length: 7 }, (_, i) => addDays(day, i)))
@@ -93,8 +103,7 @@ export default async function CalendarPage({ params, searchParams }: Props) {
 
   return (
     <div className="wrap">
-      <h1>{d.calendar.title}</h1>
-      <p className="muted reading">{d.calendar.intro}</p>
+      <PageHead locale={locale} section="calendar" title={d.calendar.title} deck={d.calendar.intro} />
 
       <div className="cal-nav">
         <Link className="btn secondary small cal-arrow" href={monthParam(-1)} aria-label={d.calendar.prev}>
@@ -139,7 +148,7 @@ export default async function CalendarPage({ params, searchParams }: Props) {
                 {week.map((day) => {
                   const iso = isoDay(day)
                   const h = toHijri(day, overrides)
-                  const items = byDay.get(iso) ?? []
+                  const items = itemsOn(day)
                   const cls = [day.getUTCMonth() !== first.getUTCMonth() ? 'out' : '', iso === isoDay(today) ? 'today' : ''].join(' ')
                   return (
                     <td key={iso} className={cls}>
@@ -157,7 +166,11 @@ export default async function CalendarPage({ params, searchParams }: Props) {
                             {it.label}
                           </Link>
                         ) : (
-                          <span key={i} className={`e ${it.kind}`} title={it.title}>
+                          <span
+                            key={i}
+                            className={`e ${it.kind}${day.getUTCDay() > 0 && continues(day, -1, it) ? ' from-before' : ''}${day.getUTCDay() < 6 && continues(day, 1, it) ? ' to-next' : ''}`}
+                            title={it.title}
+                          >
                             {it.at ? <><LocalTime value={it.at} locale={locale} options={{ hour: 'numeric', minute: '2-digit' }} /> </> : null}
                             {it.label}
                           </span>
@@ -204,8 +217,8 @@ export default async function CalendarPage({ params, searchParams }: Props) {
           })}
       </ol>
 
-      <section className="card" style={{ marginTop: '2rem' }}>
-        <h2 style={{ marginTop: 0 }}>{d.calendar.feeds}</h2>
+      <section className="card feeds">
+        <h2>{d.calendar.feeds}</h2>
         <p className="muted">
           {d.calendar.feedsIntro} {d.calendar.reminder}
         </p>

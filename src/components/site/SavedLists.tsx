@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 
 import { t, type Locale } from '@/i18n/dictionary'
@@ -115,9 +116,9 @@ export function SavedLists({ locale }: { locale: Locale }) {
                 <ul className="list">
                   {items.map((b) => (
                     <li key={b.id} className="saved-item">
-                      <a className="title" href={`/${locale}${b.href}`} dir="auto">
+                      <Link className="title" href={`/${locale}${b.href}`} dir="auto">
                         {b.title}
-                      </a>
+                      </Link>
                       <button className="btn ghost small" onClick={() => save({ ...state, items: state.items.map((x) => (x.id === b.id ? { ...x, list: undefined } : x)) })}>
                         {d.remove}
                       </button>
@@ -145,9 +146,9 @@ export function SavedLists({ locale }: { locale: Locale }) {
             {newest.map((b) => (
               <li key={b.id} className="saved-item">
                 <span className="saved-item-text">
-                  <a className="title" href={`/${locale}${b.href}`} dir="auto">
+                  <Link className="title" href={`/${locale}${b.href}`} dir="auto">
                     {b.title}
-                  </a>
+                  </Link>
                   <span className="meta">
                     {d.savedOn} {formatDate(b.savedAt, locale)}
                   </span>

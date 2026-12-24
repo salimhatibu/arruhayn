@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 
+import { PageHead } from '@/components/site/PageHead'
 import { SavedLists } from '@/components/site/SavedLists'
 import { t, type Locale } from '@/i18n/dictionary'
 
@@ -14,9 +15,8 @@ export default async function SavedPage({ params }: Props) {
   const { locale } = await params
   const d = t(locale)
   return (
-    <div className="wrap reading">
-      <h1>{d.saved.title}</h1>
-      <p className="muted">{d.saved.intro}</p>
+    <div className="wrap">
+      <PageHead locale={locale} section="saved" title={d.saved.title} deck={d.saved.intro} />
       <SavedLists locale={locale} />
     </div>
   )

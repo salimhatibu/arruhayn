@@ -16,6 +16,12 @@ export function NavToggle({ label }: { label: string }) {
   useEffect(() => {
     document.getElementById('site-header')?.setAttribute('data-open', String(open))
     document.documentElement.toggleAttribute('data-menu-open', open)
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenOn(null)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
   }, [open])
   return (
     <button
@@ -39,6 +45,7 @@ export function NavLinks({ locale, links }: { locale: Locale; links: [string, st
     return (
       <Link key={path} href={target} aria-current={current ? 'page' : undefined}>
         {label}
+        {current ? <span className="nav-ink" aria-hidden="true" /> : null}
       </Link>
     )
   })

@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 
 import { AskForm } from '@/components/site/AskForm'
 import { MyQuestions } from '@/components/site/MyQuestions'
+import { PageHead } from '@/components/site/PageHead'
 import { t, type Locale } from '@/i18n/dictionary'
 import { turnstileSiteKey } from '@/lib/turnstile'
 
@@ -16,14 +17,15 @@ export default async function AskPage({ params }: Props) {
   const { locale } = await params
   const d = t(locale)
   return (
-    <div className="wrap reading">
-      <h1>{d.ask.title}</h1>
-      <p className="muted">{d.ask.intro}</p>
-      <AskForm locale={locale} siteKey={turnstileSiteKey()} />
-      <MyQuestions locale={locale} />
-      <p className="muted small" style={{ marginTop: '2rem' }}>
-        {d.ask.disclaimer}
-      </p>
+    <div className="wrap">
+      <PageHead locale={locale} section="ask" title={d.ask.title} deck={d.ask.intro} />
+      <div className="ask-layout">
+        <AskForm locale={locale} siteKey={turnstileSiteKey()} />
+        <aside className="ask-aside">
+          <p className="ask-note">{d.ask.disclaimer}</p>
+          <MyQuestions locale={locale} />
+        </aside>
+      </div>
     </div>
   )
 }

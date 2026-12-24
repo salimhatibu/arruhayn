@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 
+import { PageHead } from '@/components/site/PageHead'
 import { t, type Locale } from '@/i18n/dictionary'
 import { calmTitle, textDir } from '@/lib/format'
 import { getPayloadClient } from '@/lib/payload'
@@ -19,9 +20,8 @@ export default async function SeriesPage({ params }: Props) {
   const series = await payload.find({ collection: 'class-series', locale, pagination: false, depth: 0, sort: ['-createdAt', '-id'] })
   return (
     <div className="wrap reading">
-      <p><Link href={`/${locale}/library`}>{L.title} →</Link></p>
-      <h1>{L.series}</h1>
-      <p className="muted">{L.seriesIntro}</p>
+      <p><Link className="read-link" href={`/${locale}/library`}>{locale === 'ar' ? '→' : '←'} {L.title}</Link></p>
+      <PageHead locale={locale} title={L.series} deck={L.seriesIntro} />
       {series.docs.length ? (
         <ul className="series-episodes">
           {series.docs.map((s) => (

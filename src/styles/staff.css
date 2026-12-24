@@ -1,0 +1,41 @@
+/* The bar above the teacher's live room, in the staff desk's light look (see (payload)/custom.scss). */
+.staff-bar {
+  --word: #7a1f36;
+  --coral: #c94a3f;
+  background: #fff;
+  border-bottom: 1px solid #ebe8e2;
+}
+.staff-bar .wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 76px;
+}
+.staff-bar a {
+  color: #57514a;
+  text-decoration: none;
+}
+.staff-bar a:hover {
+  color: #7a1f36;
+}
+.staff-bar__word {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  font-weight: 500;
+}
+.staff-bar .word {
+  font-size: 2.6rem;
+  --reach: 1.75em;
+  --k: 0.42;
+}
+.staff-bar__word .word {
+  margin-inline-end: calc(var(--reach) * var(--k) + 0.1em);
+}
+body:has(> .staff-bar) {
+  background: #faf9f7;
+}
+body:has(> .staff-bar)::after {
+  display: none;
+}

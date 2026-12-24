@@ -48,3 +48,6 @@ export const LIST_DESCRIPTIONS: Record<string, string> = {
   'readiness-submissions':
     'Submitted readiness modules. Open one to score its reflective answers (0 to 4) and write feedback.',
 }
+
+// 'awaiting-review' as it is written: 'Awaiting review'.
+export const sentence = (value: string) => value.charAt(0).toUpperCase() + value.slice(1).replace(/-/g, ' ')

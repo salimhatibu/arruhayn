@@ -3,6 +3,8 @@
 import { Button, useField } from '@payloadcms/ui'
 import { useState } from 'react'
 
+import { Glyph } from './Glyph'
+import { LIST_ICONS } from './listMeta'
 import { audioContentType, shouldConvertAudioToMp3 } from '@/lib/audio-upload'
 
 // Uploads a recording from the teacher's computer straight to storage. Recordings made in the
@@ -162,6 +164,7 @@ export function AudioUpload() {
   const [status, setStatus] = useState<string>('')
   const [busy, setBusy] = useState(false)
   const [fileName, setFileName] = useState<string>('')
+  const [over, setOver] = useState(false)
 
   async function doUpload(file: File) {
     setBusy(true)
@@ -243,20 +246,43 @@ export function AudioUpload() {
     input.click()
   }
 
+  const percent = Number(/(\d+)%/.exec(status)?.[1] ?? 0)
   return (
-    <div style={{ marginBottom: 32, padding: 16, border: '1px solid var(--theme-elevation-150)', borderRadius: 8 }}>
-      <h4 style={{ marginTop: 0 }}>Audio file</h4>
-      {key.value ? <p>Current file: <code>{key.value}</code></p> : null}
-      {fileName && !key.value ? <p style={{ fontSize: 14, color: 'var(--theme-elevation-500)' }}>{fileName}</p> : null}
+    <div
+      className="audio-drop"
+      data-over={over || undefined}
+      onDragOver={(e) => {
+        e.preventDefault()
+        setOver(!busy)
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => {
+        e.preventDefault()
+        setOver(false)
+        const file = e.dataTransfer.files[0]
+        if (file && !busy) void doUpload(file)
+      }}
+    >
+      <span className="audio-drop__icon">
+        <Glyph d={LIST_ICONS.recordings} size={24} />
+      </span>
       <div>
-        <Button onClick={pickAndUpload} disabled={busy} buttonStyle="secondary" size="small">
-          {busy ? status : key.value ? 'Replace audio' : 'Upload audio'}
-        </Button>
+        <h4>{busy ? fileName : key.value ? 'Audio file added' : 'Drop the audio file here'}</h4>
+        {key.value && !busy ? <p className="audio-drop__file">{fileName || key.value}</p> : null}
+        {busy ? (
+          <progress className="audio-drop__bar" max={100} value={percent} aria-label="Upload progress">
+            {percent}%
+          </progress>
+        ) : null}
+        {status ? <p role="status">{status}</p> : null}
+        <p className="audio-drop__help">
+          Audio up to 100 MB is converted to MP3 when supported. Larger files keep their original format; uploads can be up to 2 GB. Upload videos from
+          Media.
+        </p>
       </div>
-      {status && !busy ? <p role="status">{status}</p> : null}
-      <p style={{ opacity: 0.7, fontSize: 13 }}>
-        Audio up to 100 MB is converted to MP3 when supported. Larger files keep their original audio format; uploads can be up to 2 GB. Upload videos from Media.
-      </p>
+      <Button onClick={pickAndUpload} disabled={busy} buttonStyle="secondary" size="small">
+        {busy ? 'Working…' : key.value ? 'Replace audio' : 'Choose a file'}
+      </Button>
     </div>
   )
 }

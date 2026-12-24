@@ -5,9 +5,8 @@
    is that same stroke: it lengthens as a page is read and while the next one loads, crosses the
    screen to change one page for another, and rules the headings.
 
-   Only strokes move. Text is never faded, blurred, stretched or held back. */
+   Stories and sections fade in on the way down. The text of an answer never does. */
 
-@property --k { syntax: '<number>'; inherits: true; initial-value: 0; }
 
 :root {
   --coral: #e8806f;
@@ -20,29 +19,8 @@
 }
 [dir='rtl'] { --stroke: var(--stroke-rtl); --pen-from: right; }
 
-/* ───────── The word ───────── */
+/* ───────── The word (its shape is in word.css, which the staff desk uses too) ───────── */
 
-.word {
-  /* The least the joint can be, and what it may gain. */
-  --joint: 0.17em;
-  --reach: 0em;
-  --gain: calc(var(--k) * max(0em, var(--reach)));
-  position: relative; display: block; flex: none; direction: ltr; color: #fbf3ea;
-  width: calc(2.036em + var(--joint)); height: 1.65em; line-height: 0; contain: layout;
-}
-.word-part { position: absolute; top: 0; height: 100%; display: block; }
-.word-part svg { display: block; width: 100%; height: 100%; fill: currentColor; overflow: visible; }
-.word-left { left: 0; width: 0.749em; }
-.word-right { left: calc(0.691em + var(--joint)); width: 1.36em; transform: translateX(var(--gain)); }
-.word-ink { left: 0.705em; width: calc(var(--joint) + 0.012em + var(--gain)); top: 1em; height: 0.6em; }
-/* Drawn in, the joint is a plain bar in the letters' colour. Its sag and colour come with its length: a
-   paused animation, moved along by --k. Without it the stroke simply always sags. */
-.word-ink-stroke { animation: sag 1s linear calc(var(--k) * -8s) both paused; }
-.word-ink-tip { animation: warm 1s linear calc(var(--k) * -8s) both paused; }
-@keyframes sag { from { d: path('M0 -103C260 -103 300 -103 500 -103S740 -103 1000 -103V16C740 16 700 16 500 16S260 16 0 16Z'); } }
-@keyframes warm { from { stop-color: #fbf3ea; } }
-.word-ink-end { stop-color: currentColor; }
-.word-ink-tip { stop-color: var(--coral); }
 /* Held at the other end, the yāʾ and nūn are the letters that travel. */
 [dir='rtl'] .word-left, .hero-word .word-left { transform: translateX(calc(-1 * var(--gain))); }
 [dir='rtl'] .word-right, .hero-word .word-right { transform: none; }

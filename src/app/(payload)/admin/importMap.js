@@ -22,19 +22,20 @@ import { UnderlineFeatureClient as UnderlineFeatureClient_e70f5e05f09f93e00b997e
 import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { StatusCell as StatusCell_ff32efc137541c6552ed42594a323755 } from '@/components/admin/StatusCell'
+import { StatusTrack as StatusTrack_f5c561af6114f542848ee500e1125b9f } from '@/components/admin/StatusTrack'
 import { ListIntro as ListIntro_7d9d64421c51ce40e821d6cec2d06f3d } from '@/components/admin/ListIntro'
 import { StatusTabs as StatusTabs_5ee9cef6b97956eae958afe567e6630e } from '@/components/admin/StatusTabs'
 import { LiveRoomLink as LiveRoomLink_f5f3aec6ca572f0da4674aa795fcc3ce } from '@/components/admin/LiveRoomLink'
 import { AudioUpload as AudioUpload_277d6fd41e8d1febac87b7e86938523f } from '@/components/admin/AudioUpload'
 import { MatchIdLink as MatchIdLink_b1741c1ee948c629848b1e78d54d4981 } from '@/components/admin/MatchIdLink'
 import { MatchLinks as MatchLinks_5951cf4863f681382c256e63506ad288 } from '@/components/admin/MatchLinks'
-import { AccessLogout as AccessLogout_e71bffec2bf5c704aad3ada500a18e5d } from '@/components/admin/AccessLogout'
+import { Avatar as Avatar_810d39ff73455224e8eb6f5e1ca0ea2f } from '@/components/admin/Avatar'
+import { DeskNav as DeskNav_cadcd8f1a0ed55b8ea266b98458d2dfc } from '@/components/admin/DeskNav'
 import { Icon as Icon_e60daefd9ca0ae7722c67ce9a39e1dd6 } from '@/components/admin/Graphics'
 import { Logo as Logo_e60daefd9ca0ae7722c67ce9a39e1dd6 } from '@/components/admin/Graphics'
-import { DashboardIntro as DashboardIntro_18d6cb17d810cbc0153a098c2eb10507 } from '@/components/admin/DashboardIntro'
 import { StaffNotice as StaffNotice_8598d700ac923b4bb7f260ec2c4771b1 } from '@/components/admin/StaffNotice'
-import { NavWelcome as NavWelcome_cc45a1a22ca15ae897d8d84629aa7fcb } from '@/components/admin/NavWelcome'
 import { R2ClientUploadHandler as R2ClientUploadHandler_85cc02ed84006fcc91d3aff39dda669d } from '@payloadcms/storage-r2/client'
+import { Desk as Desk_1f408c3e89c6b28c099d3993f851a5e6 } from '@/components/admin/Desk'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
 /** @type import('payload').ImportMap */
@@ -63,18 +64,19 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#BoldFeatureClient": BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ItalicFeatureClient": ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@/components/admin/StatusCell#StatusCell": StatusCell_ff32efc137541c6552ed42594a323755,
+  "@/components/admin/StatusTrack#StatusTrack": StatusTrack_f5c561af6114f542848ee500e1125b9f,
   "@/components/admin/ListIntro#ListIntro": ListIntro_7d9d64421c51ce40e821d6cec2d06f3d,
   "@/components/admin/StatusTabs#StatusTabs": StatusTabs_5ee9cef6b97956eae958afe567e6630e,
   "@/components/admin/LiveRoomLink#LiveRoomLink": LiveRoomLink_f5f3aec6ca572f0da4674aa795fcc3ce,
   "@/components/admin/AudioUpload#AudioUpload": AudioUpload_277d6fd41e8d1febac87b7e86938523f,
   "@/components/admin/MatchIdLink#MatchIdLink": MatchIdLink_b1741c1ee948c629848b1e78d54d4981,
   "@/components/admin/MatchLinks#MatchLinks": MatchLinks_5951cf4863f681382c256e63506ad288,
-  "@/components/admin/AccessLogout#AccessLogout": AccessLogout_e71bffec2bf5c704aad3ada500a18e5d,
+  "@/components/admin/Avatar#Avatar": Avatar_810d39ff73455224e8eb6f5e1ca0ea2f,
+  "@/components/admin/DeskNav#DeskNav": DeskNav_cadcd8f1a0ed55b8ea266b98458d2dfc,
   "@/components/admin/Graphics#Icon": Icon_e60daefd9ca0ae7722c67ce9a39e1dd6,
   "@/components/admin/Graphics#Logo": Logo_e60daefd9ca0ae7722c67ce9a39e1dd6,
-  "@/components/admin/DashboardIntro#DashboardIntro": DashboardIntro_18d6cb17d810cbc0153a098c2eb10507,
   "@/components/admin/StaffNotice#StaffNotice": StaffNotice_8598d700ac923b4bb7f260ec2c4771b1,
-  "@/components/admin/NavWelcome#NavWelcome": NavWelcome_cc45a1a22ca15ae897d8d84629aa7fcb,
   "@payloadcms/storage-r2/client#R2ClientUploadHandler": R2ClientUploadHandler_85cc02ed84006fcc91d3aff39dda669d,
+  "@/components/admin/Desk#Desk": Desk_1f408c3e89c6b28c099d3993f851a5e6,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }

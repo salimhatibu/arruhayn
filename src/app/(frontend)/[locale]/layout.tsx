@@ -4,6 +4,7 @@ import { Suspense, type ReactNode } from 'react'
 
 import '@/styles/site.css'
 import '@/styles/ink-keyframes.css'
+import '@/styles/word.css'
 import '@/styles/ink.css'
 import { Footer } from '@/components/site/Footer'
 import { Header } from '@/components/site/Header'

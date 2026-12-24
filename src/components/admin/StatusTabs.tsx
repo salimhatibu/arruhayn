@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import type { BeforeListTableServerProps, Where } from 'payload'
 
+import { Glyph } from './Glyph'
+
 // Tabs above a list: All, then one per status with how many documents are in it, and an export
 // button that downloads what the current tab shows as CSV.
 export async function StatusTabs({ collectionConfig, collectionSlug, payload, user, searchParams }: BeforeListTableServerProps) {
@@ -45,10 +47,8 @@ export async function StatusTabs({ collectionConfig, collectionSlug, payload, us
       </nav>
       {collectionSlug === 'users' ? null : (
         <a className="status-tabs__export" href={`/svc/staff/export?${exportQuery}`} download>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14" />
-        </svg>
-        Export CSV
+          <Glyph name="download" size={17} />
+          Export CSV
         </a>
       )}
     </div>
